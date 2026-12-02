@@ -558,9 +558,8 @@ const SC='https://search.ch/timetable/api/stationboard.json?',SCC=new Map();
 const DBG=/[?&]debug/.test(location.search),dbgL=[];
 function dbg(s){if(!DBG)return;dbgL.push(new Date().toLocaleTimeString('de-CH')+' '+s);if(dbgL.length>40)dbgL.shift();let el=document.getElementById('dbg');if(!el){el=document.createElement('pre');el.id='dbg';el.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:#000c;color:#0f0;font:11px monospace;z-index:9999;margin:0;padding:6px';document.body.appendChild(el)}el.textContent=dbgL.join('\n')}
 function scBoard(id,mode){
-  const k=id+'|'+mode,c=SCC.get(k);if(c&&now()-c.at<20)return c.p;
+  const k=id,c=SCC.get(k);if(c&&now()-c.at<20)return c.p;
   const d=new Date(),q=new URLSearchParams({stop:id,limit:'60',show_delays:'1',date:ymd(d),time:hhmm(d)});
-  if(mode==='arr')q.set('mode','arrival');
   const pd=v=>v==null||v===''?null:v==='X'?'X':(isNaN(parseInt(v,10))?null:parseInt(v,10));
   const p=getJSON(SC+q).then(j=>{const m=new Map();for(const e of j.connections||[]){const z=e['*Z'];if(z)m.set(String(z),{dep:pd(e.dep_delay),arr:pd(e.arr_delay)})}dbg('sc '+mode+' '+id+': '+m.size);return m}).catch(e=>{dbg('sc '+mode+' '+id+' FEHLER '+e);return null});
   SCC.set(k,{at:now(),p});return p;
@@ -580,7 +579,7 @@ async function enrich(conns){
     let D=e1&&typeof e1.dep==='number'?e1.dep:null,A=e2&&typeof e2.arr==='number'?e2.arr:null;
     /* fehlt die Fahrt auf der Ankunftstafel, obwohl sie laut Plan schon da sein müsste: ist schon angekommen */
     const bA=B.get('arr|'+stn(s.arrival).id),sa=s.arrival&&s.arrival.arrivalTimestamp;
-    s._arrived=!!(bA&&bA.size&&!e2&&sa&&sa<now()-60);
+    s._arrived=!!(bA&&bA.size&&!e2&&sa&&sa<now()-60&&short(s.journey.to||'')!==short(stn(s.arrival).name||''));
     if(D==null&&A==null)continue;if(D==null)D=A;if(A==null)A=D;
     const pl=s.journey.passList||[],n=Math.max(1,pl.length-1);
     pl.forEach((q,i)=>setDelay(q,D+(A-D)*i/n));setDelay(s.departure,D);setDelay(s.arrival,A);s._sc=true;hit++;
