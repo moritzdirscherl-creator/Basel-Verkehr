@@ -439,7 +439,7 @@ function updRunning(raw){
 function runRows(){
   if(!st.running||!st.running.length)return'';
   const c=st.conns[selIndex()];if(c){const a=analyse(c);if(a.rides.some(r=>{const x=rideStatus(r);return x&&x.state==='in'}))return''}
-  return`<div class="runbox"><div class="pbh">Sitzt du schon drin?<small>antippen = «bin drin»</small></div>`+st.running.map(k=>{
+  return`<div class="runbox"><div class="pbh">Noch erwischt?<small>schon abgefahren · antippen, wenn du drin sitzt</small></div>`+st.running.map(k=>{
     const a=analyse(k),t=now(),r=a.rides.find(x=>{const A=arr(x.arrival);return A!=null&&A>t})||a.rides[0];
     return`<button type="button" class="pbopt" data-run="${esc(ckey(k))}"><span class="pbw">${a.rides.map(x=>LN(x)).join(' ')} ab ${esc(short(stn(k.from).name))} <b>${hm(dep(k.from))}</b>${(()=>{const L=Math.round(((dep(k.from)??0)-(k.from.departureTimestamp??0))/60);return L>=1?` <span class="late">+${L}</span> <small class="mu">(Plan ${hm(k.from.departureTimestamp)})</small>`:''})()}</span><span class="pba">an ${hm(arr(k.to))}<small>${connNoRT(k)?'Fahrplan, ohne Echtzeit':'unterwegs'}</small></span></button>`}).join('')+'</div>';
 }
@@ -815,7 +815,7 @@ function render(){
   const A=st.conns.map(analyse),si=selIndex();
   const best=A[0]&&A[0].level==='bad'?A.findIndex(a=>a.level!=='bad'):-1;
   $('#list').innerHTML=st.conns.length?(st.walkFallback?`<p class="note">Keine Verbindung mit höchstens 5 Min. Fussweg – zeige Varianten mit längerem Fussweg.</p>`:'')
-    +runRows()+'<h2>Andere Verbindungen ab jetzt · antippen</h2>'+st.conns.map((c,i)=>card(c,A[i],i===si,i===best)).join('')
+    +'<h2>Andere Verbindungen ab jetzt · antippen</h2>'+st.conns.map((c,i)=>card(c,A[i],i===si,i===best)).join('')
     +`<p class="foot">Fahrzeugpositionen berechnet aus Fahrplan und Echtzeit-Prognose. Daten: transport.opendata.ch${st.scUsed&&now()-st.scUsed<120?' · Verspätungen ersatzweise von search.ch':''}</p>`
     :'<p class="empty">Keine Verbindung gefunden. Haltestellennamen prüfen (z.B. «Basel, Barfüsserplatz»).</p>';
   st.cur={c:st.conns[si],a:A[si]};st.heroSig='';$('#hero').innerHTML='';$('#seg').hidden=!st.conns.length;$('#go').hidden=!st.conns.length;
@@ -1013,7 +1013,7 @@ function renderFocus(c,a){
       parts.push(`<div class="tile xfer ${L}"><div class="th"><div class="tb"><div class="ts">Umsteigen${wk?' · '+mins(x.walk)+' Min. zu Fuss':''}</div><div class="tt">${wk?esc(short(x.fromAt))+' → '+esc(short(x.at)):esc(short(x.at))}</div></div><div class="tr">${LV[L]}<small>${bufTxt(x.buf)}</small></div></div>${pb?`<div class="pbox"><div class="pbh">Plan B · antippen zum Wechseln<small>entscheide bis ${esc(short(x.fromAt))}</small></div>${pbRows(pb,3,'pbopt')}</div>`:''}</div>`)}
   });
   parts.push(`<div class="tile end"><span class="tic"></span><div class="tb"><div class="ts">Ankunft</div><div class="tt">${esc(short(stn(c.to).name))}</div></div><div class="tr">${hm(arr(c.to))}</div></div>`);
-  F.innerHTML=runRows()+'<div class="tiles"><i class="tarrow" style="margin-top:-9px"></i>'+parts.join('<i class="tarrow"></i>')+'</div>';st.heroSig='';
+  F.innerHTML='<div class="tiles"><i class="tarrow" style="margin-top:-9px"></i>'+parts.join('<i class="tarrow"></i>')+'</div>';st.heroSig='';
   F.querySelectorAll('.tile.ride').forEach(el=>{const r=a.rides[+el.dataset.i];st.band.push({r,track:el.querySelector('.track'),now:el.querySelector('.now'),sig:'',dot:null})});
   renderAlts(c,a);
   tick();
@@ -1039,6 +1039,7 @@ function renderAlts(c,a){
   }
   const nx=st.conns.filter(k=>k!==c&&(dep(k.from)??0)>now()-30).slice(0,4);
   if(nx.length)h=`<div class="altsec"><h3>Spätere Verbindungen</h3>`+nx.map(k=>{const ak=analyse(k);return`<div class="atile"><span class="num">${hm(dep(k.from))}</span><span class="lns">${lnsOf(k)}</span><span class="ts">${ak.level==='direct'?(ak.walkTotal?'':'direkt'):'Umstieg: '+LV[ak.level]}</span><span class="ar">Ankunft<b>${hm(arr(k.to))}</b></span><button type="button" class="pbgo" data-sel="${esc(ckey(k))}">Anzeigen</button></div>`}).join('')+'</div>'+h;
+  h=runRows()+h;
   E.innerHTML=h;
   const warn=a.level==='bad'||a.level==='warn';
   btn.innerHTML='Alternativen'+(warn?`<span class="badge ${a.level==='bad'?'bad':''}"></span>`:'');
