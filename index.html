@@ -345,6 +345,9 @@ const DV={ok:'Längt',renn:'Renn!',bad:'Längt nid',due:'Kommt gleich'};
 /* Keine Echtzeit: delay fehlt und keine Prognosezeit -> nur Fahrplan */
 const noRT=r=>{const p=r&&r.departure;return !!p&&p.delay==null&&!(p.prognosis&&(p.prognosis.departure||p.prognosis.arrival))};
 const graceFor=r=>noRT(r)?300:GRACE;
+/* ohne Echtzeit ist auch die Ankunft unsicher: so lange nach Fahrplan-Ankunft gilt eine Fahrt noch als möglich unterwegs */
+const connNoRT=c=>(c.sections||[]).some(s=>s.journey&&noRT(s));
+const ARRSLACK=20*60;
 const GRACE=180; /* Echtzeit hinkt oft ~1 Min. hinterher: so lange nach Abfahrt nicht «weg» melden */
 const LC={ok:'#1f9d55',warn:'#e0a100',bad:'#d23b2f',direct:'#69726d'};
 const hav=(a,b)=>{const R=6371e3,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r;const h=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
@@ -406,7 +409,7 @@ function analyse(c){
   return {rides,xfers,walks,reach,min,level:lvl(min),valid,maxWalk,walkTotal};
 }
 /* Verbindungen bleiben nach Abfahrt noch GRACE Sek. sichtbar (Echtzeit hinkt), die gewählte bis zur Ankunft */
-function keepConn(c){const d=dep(c.from),a=arr(c.to),t=now();return d==null||d>=t-300||(ckey(c)===st.selKey&&a!=null&&a>t)}
+function keepConn(c){const d=dep(c.from),a=arr(c.to),t=now();return d==null||d>=t-300||(ckey(c)===st.selKey&&a!=null&&a+(connNoRT(c)?ARRSLACK:0)>t)}
 const WMAX=5*60; /* Fusswege bis 5 Min. gelten als normale Verbindung */
 function tidy(list,keep,walkMode){
   const D=o=>dep(o.c.from)??0,A=o=>arr(o.c.to)??0;
@@ -429,7 +432,8 @@ function walkOpts(sel){
 function updRunning(raw){
   const t=now(),have=new Set(st.conns.map(ckey)),seen=new Set();
   st.running=(st.runRaw||[]).concat(raw||[]).filter(c=>{const a=analyse(c),d=dep(c.from),A=arr(c.to),k=ckey(c);
-    if(!a.valid||!a.rides.length||d==null||A==null||d>=t-20||A<=t+30||have.has(k)||seen.has(k))return false;seen.add(k);return true})
+    const late=connNoRT(c)?ARRSLACK:-30;
+    if(!a.valid||!a.rides.length||d==null||A==null||d>=t-20||A+late<=t||have.has(k)||seen.has(k))return false;seen.add(k);return true})
     .sort((x,y)=>dep(y.from)-dep(x.from)).slice(0,3);
 }
 function runRows(){
@@ -437,7 +441,7 @@ function runRows(){
   const c=st.conns[selIndex()];if(c){const a=analyse(c);if(a.rides.some(r=>{const x=rideStatus(r);return x&&x.state==='in'}))return''}
   return`<div class="runbox"><div class="pbh">Sitzt du schon drin?<small>antippen = «bin drin»</small></div>`+st.running.map(k=>{
     const a=analyse(k),t=now(),r=a.rides.find(x=>{const A=arr(x.arrival);return A!=null&&A>t})||a.rides[0];
-    return`<button type="button" class="pbopt" data-run="${esc(ckey(k))}"><span class="pbw">${a.rides.map(x=>LN(x)).join(' ')} ab ${esc(short(stn(k.from).name))} <b>${hm(dep(k.from))}</b></span><span class="pba">an ${hm(arr(k.to))}<small>unterwegs</small></span></button>`}).join('')+'</div>';
+    return`<button type="button" class="pbopt" data-run="${esc(ckey(k))}"><span class="pbw">${a.rides.map(x=>LN(x)).join(' ')} ab ${esc(short(stn(k.from).name))} <b>${hm(dep(k.from))}</b></span><span class="pba">an ${hm(arr(k.to))}<small>${connNoRT(k)?'Fahrplan, ohne Echtzeit':'unterwegs'}</small></span></button>`}).join('')+'</div>';
 }
 function useRunning(key){
   const k=(st.running||[]).find(c=>ckey(c)===key);if(!k)return;
@@ -823,7 +827,7 @@ function rideStatus(r){
   if(!r)return null;
   const key=vkey(r),t=now(),tb=dep(r.departure),ta=arr(r.arrival),man=st.manual.get(key);
   if(man==='in'){
-    if(ta!=null&&t>ta+90){st.rideState.set(key,'done');st.manual.delete(key);return{state:'done',manual:true}}
+    if(ta!=null&&t>ta+(noRT(r)?ARRSLACK:90)){st.rideState.set(key,'done');st.manual.delete(key);return{state:'done',manual:true}}
     st.rideState.set(key,'in');return{state:'in',manual:true,pr:meFresh()?meOnRide(r):null};
   }
   if(man==='missed')return{state:'missed',manual:true};
