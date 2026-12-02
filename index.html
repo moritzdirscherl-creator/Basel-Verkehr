@@ -441,7 +441,7 @@ function runRows(){
   const c=st.conns[selIndex()];if(c){const a=analyse(c);if(a.rides.some(r=>{const x=rideStatus(r);return x&&x.state==='in'}))return''}
   return`<div class="runbox"><div class="pbh">Sitzt du schon drin?<small>antippen = «bin drin»</small></div>`+st.running.map(k=>{
     const a=analyse(k),t=now(),r=a.rides.find(x=>{const A=arr(x.arrival);return A!=null&&A>t})||a.rides[0];
-    return`<button type="button" class="pbopt" data-run="${esc(ckey(k))}"><span class="pbw">${a.rides.map(x=>LN(x)).join(' ')} ab ${esc(short(stn(k.from).name))} <b>${hm(dep(k.from))}</b></span><span class="pba">an ${hm(arr(k.to))}<small>${connNoRT(k)?'Fahrplan, ohne Echtzeit':'unterwegs'}</small></span></button>`}).join('')+'</div>';
+    return`<button type="button" class="pbopt" data-run="${esc(ckey(k))}"><span class="pbw">${a.rides.map(x=>LN(x)).join(' ')} ab ${esc(short(stn(k.from).name))} <b>${hm(dep(k.from))}</b>${(()=>{const L=Math.round(((dep(k.from)??0)-(k.from.departureTimestamp??0))/60);return L>=1?` <span class="late">+${L}</span> <small class="mu">(Plan ${hm(k.from.departureTimestamp)})</small>`:''})()}</span><span class="pba">an ${hm(arr(k.to))}<small>${connNoRT(k)?'Fahrplan, ohne Echtzeit':'unterwegs'}</small></span></button>`}).join('')+'</div>';
 }
 function useRunning(key){
   const k=(st.running||[]).find(c=>ckey(c)===key);if(!k)return;
@@ -530,7 +530,10 @@ async function load(fresh){
         /* «Schon unterwegs?»: Verbindungen der letzten 20 Min., die noch nicht angekommen sind */
         if(fresh||!st.runAt||now()-st.runAt>60){st.runAt=now();
           try{const d3=new Date(Date.now()-20*60*1000),j3=await getJSON(API+'connections?'+new URLSearchParams({from:st.from,to:st.to,limit:'8',date:ymd(d3),time:hhmm(d3)}));st.runRaw=j3.connections||[]}catch(e){}}
-        updRunning(raw)}
+        updRunning(raw);
+        {const all=raw.concat(st.built||[],st.runRaw||[],st.alts||[]);
+          if(all.some(c=>(c.sections||[]).some(s=>s.journey&&(noRT(s)||s._sc)))){await enrich(all);
+            st.conns=tidy(raw.concat(st.built||[],st.alts||[]),st.selKey).filter(keepConn);updRunning(raw)}}}
       catch(e){
         if(e.http){setStatus(`Fehler ${e.http} – API nicht erreichbar oder Limit erreicht`);return}
         if(st.live){setStatus('Keine Verbindung zur API – zeige letzten Stand');return}
@@ -550,6 +553,38 @@ async function load(fresh){
   }
 }
 
+/* ---------- Ersatz-Echtzeit von search.ch, wenn transport.opendata.ch keine liefert ---------- */
+const SC='https://search.ch/timetable/api/stationboard.json?',SCC=new Map();
+function scBoard(id,mode){
+  const k=id+'|'+mode,c=SCC.get(k);if(c&&now()-c.at<20)return c.p;
+  const d=new Date(),q=new URLSearchParams({stop:id,limit:'60',show_delays:'1',date:ymd(d),time:hhmm(d)});
+  if(mode==='arr')q.set('mode','arrival');
+  const pd=v=>v==null||v===''?null:v==='X'?'X':(isNaN(parseInt(v,10))?null:parseInt(v,10));
+  const p=getJSON(SC+q).then(j=>{const m=new Map();for(const e of j.connections||[]){const z=e['*Z'];if(z)m.set(String(z),{dep:pd(e.dep_delay),arr:pd(e.arr_delay)})}return m}).catch(()=>null);
+  SCC.set(k,{at:now(),p});return p;
+}
+function setDelay(p,dl){if(!p||dl==null)return;p.delay=Math.round(dl);p.prognosis=Object.assign({},p.prognosis||{});
+  if(p.departureTimestamp!=null)p.prognosis.departure=isoT(p.departureTimestamp+Math.round(dl*60));
+  if(p.arrivalTimestamp!=null)p.prognosis.arrival=isoT(p.arrivalTimestamp+Math.round(dl*60))}
+async function enrich(conns){
+  if(st.demo||!conns||!conns.length)return;
+  const secs=[];for(const c of conns)for(const s of c.sections||[])if(s.journey&&(noRT(s)||s._sc))secs.push(s);
+  if(!secs.length)return;
+  const keys=new Set();for(const s of secs){const a=stn(s.departure).id,b=stn(s.arrival).id;if(a)keys.add('dep|'+a);if(b)keys.add('arr|'+b)}
+  const B=new Map();await Promise.all([...keys].map(async k=>{const[m,id]=k.split('|');B.set(k,await scBoard(id,m))}));
+  let hit=0;
+  for(const s of secs){const z=String(s.journey.name||'');
+    const e1=(B.get('dep|'+stn(s.departure).id)||new Map()).get(z),e2=(B.get('arr|'+stn(s.arrival).id)||new Map()).get(z);
+    let D=e1&&typeof e1.dep==='number'?e1.dep:null,A=e2&&typeof e2.arr==='number'?e2.arr:null;
+    if(D==null&&A==null)continue;if(D==null)D=A;if(A==null)A=D;
+    const pl=s.journey.passList||[],n=Math.max(1,pl.length-1);
+    pl.forEach((q,i)=>setDelay(q,D+(A-D)*i/n));setDelay(s.departure,D);setDelay(s.arrival,A);s._sc=true;hit++;
+  }
+  for(const c of conns){const rs=(c.sections||[]).filter(s=>s.journey);if(!rs.length)continue;
+    if(rs[0]._sc&&c.from)setDelay(c.from,rs[0].departure.delay);
+    const l=rs[rs.length-1];if(l._sc&&c.to)setDelay(c.to,l.arrival.delay)}
+  if(hit)st.scUsed=now();
+}
 /* ---------- Plan B beim Umsteigen: tappbare Alternativen ---------- */
 const sameTrip=(a,b)=>a&&b&&a.journey&&b.journey&&(a.journey.name||'')===(b.journey.name||'')&&String(a.journey.number||'')===String(b.journey.number||'');
 function nextXfer(a){const t=now();for(let i=0;i<a.xfers.length;i++){const x=a.xfers[i];if(x.dep==null||x.dep>=t-60)return i}return -1}
@@ -563,6 +598,7 @@ async function loadPlanB(){
     const d=new Date((x.arr-60)*1000);
     const q=new URLSearchParams({from:fromId||x.at,to:st.to,limit:'10',date:ymd(d),time:hhmm(d)});
     try{raw=(await getJSON(API+'connections?'+q)).connections||[]}catch(e){return}
+    try{await enrich(raw)}catch(e){}
   }
   const secs=c.sections||[],fi=secs.indexOf(x.from),pre=secs.slice(0,fi),preF=secs.slice(0,fi+1);
   const orig=vkey(x.to),planA=arr(c.to);
@@ -775,7 +811,7 @@ function render(){
   const best=A[0]&&A[0].level==='bad'?A.findIndex(a=>a.level!=='bad'):-1;
   $('#list').innerHTML=st.conns.length?(st.walkFallback?`<p class="note">Keine Verbindung mit höchstens 5 Min. Fussweg – zeige Varianten mit längerem Fussweg.</p>`:'')
     +runRows()+'<h2>Andere Verbindungen ab jetzt · antippen</h2>'+st.conns.map((c,i)=>card(c,A[i],i===si,i===best)).join('')
-    +'<p class="foot">Fahrzeugpositionen berechnet aus Fahrplan und Echtzeit-Prognose (kein GPS). Daten: transport.opendata.ch</p>'
+    +`<p class="foot">Fahrzeugpositionen berechnet aus Fahrplan und Echtzeit-Prognose. Daten: transport.opendata.ch${st.scUsed&&now()-st.scUsed<120?' · Verspätungen ersatzweise von search.ch':''}</p>`
     :'<p class="empty">Keine Verbindung gefunden. Haltestellennamen prüfen (z.B. «Basel, Barfüsserplatz»).</p>';
   st.cur={c:st.conns[si],a:A[si]};st.heroSig='';$('#hero').innerHTML='';$('#seg').hidden=!st.conns.length;$('#go').hidden=!st.conns.length;
   renderFocus(st.conns[si],A[si]);
