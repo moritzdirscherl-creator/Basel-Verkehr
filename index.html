@@ -555,12 +555,14 @@ async function load(fresh){
 
 /* ---------- Ersatz-Echtzeit von search.ch, wenn transport.opendata.ch keine liefert ---------- */
 const SC='https://search.ch/timetable/api/stationboard.json?',SCC=new Map();
+const DBG=/[?&]debug/.test(location.search),dbgL=[];
+function dbg(s){if(!DBG)return;dbgL.push(new Date().toLocaleTimeString('de-CH')+' '+s);if(dbgL.length>40)dbgL.shift();let el=document.getElementById('dbg');if(!el){el=document.createElement('pre');el.id='dbg';el.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:#000c;color:#0f0;font:11px monospace;z-index:9999;margin:0;padding:6px';document.body.appendChild(el)}el.textContent=dbgL.join('\n')}
 function scBoard(id,mode){
   const k=id+'|'+mode,c=SCC.get(k);if(c&&now()-c.at<20)return c.p;
   const d=new Date(),q=new URLSearchParams({stop:id,limit:'60',show_delays:'1',date:ymd(d),time:hhmm(d)});
   if(mode==='arr')q.set('mode','arrival');
   const pd=v=>v==null||v===''?null:v==='X'?'X':(isNaN(parseInt(v,10))?null:parseInt(v,10));
-  const p=getJSON(SC+q).then(j=>{const m=new Map();for(const e of j.connections||[]){const z=e['*Z'];if(z)m.set(String(z),{dep:pd(e.dep_delay),arr:pd(e.arr_delay)})}return m}).catch(()=>null);
+  const p=getJSON(SC+q).then(j=>{const m=new Map();for(const e of j.connections||[]){const z=e['*Z'];if(z)m.set(String(z),{dep:pd(e.dep_delay),arr:pd(e.arr_delay)})}dbg('sc '+mode+' '+id+': '+m.size);return m}).catch(e=>{dbg('sc '+mode+' '+id+' FEHLER '+e);return null});
   SCC.set(k,{at:now(),p});return p;
 }
 function setDelay(p,dl){if(!p||dl==null)return;p.delay=Math.round(dl);p.prognosis=Object.assign({},p.prognosis||{});
@@ -587,6 +589,7 @@ async function enrich(conns){
     if(rs[0]._sc&&c.from)setDelay(c.from,rs[0].departure.delay);
     const l=rs[rs.length-1];if(l._sc&&c.to)setDelay(c.to,l.arrival.delay)}
   if(hit)st.scUsed=now();
+  dbg('enrich: '+secs.length+' Fahrten ohne Echtzeit, '+hit+' ergänzt · '+secs.slice(0,6).map(s=>s.journey.number+'/'+s.journey.name+'@'+stn(s.departure).id+'>'+stn(s.arrival).id+(s._sc?' ✓'+s.departure.delay:'')+(s._arrived?' angekommen':'')).join(' | '));
 }
 /* ---------- Plan B beim Umsteigen: tappbare Alternativen ---------- */
 const sameTrip=(a,b)=>a&&b&&a.journey&&b.journey&&(a.journey.name||'')===(b.journey.name||'')&&String(a.journey.number||'')===String(b.journey.number||'');
