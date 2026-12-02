@@ -432,7 +432,7 @@ function walkOpts(sel){
 function updRunning(raw){
   const t=now(),have=new Set(st.conns.map(ckey)),seen=new Set();
   st.running=(st.runRaw||[]).concat(raw||[]).filter(c=>{const a=analyse(c),d=dep(c.from),A=arr(c.to),k=ckey(c);
-    const late=connNoRT(c)?ARRSLACK:-30;
+    const late=(c.sections||[]).some(s=>s._arrived)?-1e9:connNoRT(c)?ARRSLACK:-30;
     if(!a.valid||!a.rides.length||d==null||A==null||d>=t-20||A+late<=t||have.has(k)||seen.has(k))return false;seen.add(k);return true})
     .sort((x,y)=>dep(y.from)-dep(x.from)).slice(0,3);
 }
@@ -576,6 +576,9 @@ async function enrich(conns){
   for(const s of secs){const z=String(s.journey.name||'');
     const e1=(B.get('dep|'+stn(s.departure).id)||new Map()).get(z),e2=(B.get('arr|'+stn(s.arrival).id)||new Map()).get(z);
     let D=e1&&typeof e1.dep==='number'?e1.dep:null,A=e2&&typeof e2.arr==='number'?e2.arr:null;
+    /* fehlt die Fahrt auf der Ankunftstafel, obwohl sie laut Plan schon da sein müsste: ist schon angekommen */
+    const bA=B.get('arr|'+stn(s.arrival).id),sa=s.arrival&&s.arrival.arrivalTimestamp;
+    s._arrived=!!(bA&&bA.size&&!e2&&sa&&sa<now()-60);
     if(D==null&&A==null)continue;if(D==null)D=A;if(A==null)A=D;
     const pl=s.journey.passList||[],n=Math.max(1,pl.length-1);
     pl.forEach((q,i)=>setDelay(q,D+(A-D)*i/n));setDelay(s.departure,D);setDelay(s.arrival,A);s._sc=true;hit++;
