@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>CORS-Test</title>
+<body style="font:14px system-ui;padding:12px"><h3>CORS-Test Datenquellen</h3><pre id="o">läuft …</pre>
+<script>
+const o=document.getElementById('o'),log=s=>o.textContent+=s+'\n';o.textContent='';
+const tests=[
+ ['search.ch stationboard','https://search.ch/timetable/api/stationboard.json?stop=Basel,%20Marktplatz&limit=3&show_delays=1'],
+ ['search.ch route','https://search.ch/timetable/api/route.json?from=Basel,%20Bankverein&to=Basel,%20Marktplatz&num=2&show_delays=1'],
+ ['transport.opendata.ch','https://transport.opendata.ch/v1/stationboard?station=Basel,%20Marktplatz&limit=1'],
+];
+(async()=>{for(const[n,u]of tests){try{const r=await fetch(u);const t=await r.text();log(n+': OK '+r.status+' '+t.length+' B · '+t.slice(0,140).replace(/\s+/g,' '))}catch(e){log(n+': FEHLER '+e)}}log('fertig')})();
+</script></body></html>
