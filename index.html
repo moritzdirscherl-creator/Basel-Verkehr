@@ -253,6 +253,14 @@ details.planb li{flex-wrap:wrap}
 .tile.gst .tic{background:var(--card)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts .gpsbtn{min-height:40px;padding:0 14px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}.acts .gpsbtn svg{width:18px;height:18px}.gpsbtn.ghost{background:transparent;font-weight:500;color:var(--muted)}
 .in.due{color:light-dark(#8a6200,#ffc94d)}
+.runbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.pbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.pbh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.pbh small{text-transform:none;letter-spacing:0;font-weight:500}
+.pbopt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;text-align:left}
+.pbopt:active{transform:scale(.98)}
+.pbw{flex:1;line-height:1.35}.pbw .ln{vertical-align:middle}
+.pba{text-align:right;font-weight:700;white-space:nowrap}.pba small{display:block;font-weight:500;color:var(--muted);font-size:12px}
 .gpsbtn{min-height:32px;padding:0 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:13px}
 .gsub{margin-top:8px;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tile.gst.blink::after{content:"";position:absolute;inset:-2px;border-radius:16px;background:var(--warn);pointer-events:none;opacity:0;animation:blink .55s ease-in-out 7}
@@ -418,6 +426,28 @@ function walkOpts(sel){
   const t=now();
   return tidy(st.raw,undefined,true).filter(c=>{const d=dep(c.from);return d!=null&&d>=t-30}).slice(0,3);
 }
+function updRunning(raw){
+  const t=now(),have=new Set(st.conns.map(ckey)),seen=new Set();
+  st.running=(st.runRaw||[]).concat(raw||[]).filter(c=>{const a=analyse(c),d=dep(c.from),A=arr(c.to),k=ckey(c);
+    if(!a.valid||!a.rides.length||d==null||A==null||d>=t-20||A<=t+30||have.has(k)||seen.has(k))return false;seen.add(k);return true})
+    .sort((x,y)=>dep(y.from)-dep(x.from)).slice(0,3);
+}
+function runRows(){
+  if(!st.running||!st.running.length)return'';
+  const c=st.conns[selIndex()];if(c){const a=analyse(c);if(a.rides.some(r=>{const x=rideStatus(r);return x&&x.state==='in'}))return''}
+  return`<div class="runbox"><div class="pbh">Sitzt du schon drin?<small>antippen = «bin drin»</small></div>`+st.running.map(k=>{
+    const a=analyse(k),t=now(),r=a.rides.find(x=>{const A=arr(x.arrival);return A!=null&&A>t})||a.rides[0];
+    return`<button type="button" class="pbopt" data-run="${esc(ckey(k))}"><span class="pbw">${a.rides.map(x=>LN(x)).join(' ')} ab ${esc(short(stn(k.from).name))} <b>${hm(dep(k.from))}</b></span><span class="pba">an ${hm(arr(k.to))}<small>unterwegs</small></span></button>`}).join('')+'</div>';
+}
+function useRunning(key){
+  const k=(st.running||[]).find(c=>ckey(c)===key);if(!k)return;
+  st.alts=(st.alts||[]).filter(c=>ckey(c)!==key);st.alts.push(k);
+  if(!st.conns.some(c=>ckey(c)===key)){st.conns.unshift(k)}
+  st.running=st.running.filter(c=>ckey(c)!==key);
+  const t=now(),r=analyse(k).rides.find(x=>{const A=arr(x.arrival);return A!=null&&A>t});
+  if(r){st.manual.set(vkey(r),'in');st.rideState.set(vkey(r),'in')}
+  buzz(40);selectKey(key);setView('plan');
+}
 function selIndex(){const i=st.conns.findIndex(c=>ckey(c)===st.selKey);return i<0?0:i}
 
 async function getJSON(url){
@@ -481,7 +511,7 @@ async function load(fresh){
   if(st.busy){if(fresh)st.pending=true;return}
   st.busy=true;
   try{
-    if(fresh){st.selKey=null;st.builtAt=0;st.built=[];st.prog.clear();st.fitKey='';st.appr.clear();st.apprState.clear();st.apprAt.clear();st.planB=null}
+    if(fresh){st.alts=[];st.runRaw=[];st.running=[];st.runAt=0;st.selKey=null;st.builtAt=0;st.built=[];st.prog.clear();st.fitKey='';st.appr.clear();st.apprState.clear();st.apprAt.clear();st.planB=null}
     setStatus('Lade …');
     if(!st.demo){
       const qt=new Date(Date.now()-GRACE*1000),q=new URLSearchParams({from:st.from,to:st.to,limit:'10',date:ymd(qt),time:hhmm(qt)});
@@ -492,7 +522,11 @@ async function load(fresh){
           if(last){const d2=new Date((last+60)*1000);try{const j2=await getJSON(API+'connections?'+new URLSearchParams({from:st.from,to:st.to,limit:'10',date:ymd(d2),time:hhmm(d2)}));raw=raw.concat(j2.connections||[])}catch(e){}}}
         if(fresh)setStatus('Suche Verbindungen …');
         if(fresh||!st.builtAt||now()-st.builtAt>90){try{st.built=await buildRoutes(raw)}catch(e){st.built=[]}st.builtAt=now()}
-        st.raw=raw;st.conns=tidy(raw.concat(st.built||[]),st.selKey).filter(keepConn);st.live=true;addTiles()}
+        st.raw=raw;st.conns=tidy(raw.concat(st.built||[],st.alts||[]),st.selKey).filter(keepConn);st.live=true;addTiles();
+        /* «Schon unterwegs?»: Verbindungen der letzten 20 Min., die noch nicht angekommen sind */
+        if(fresh||!st.runAt||now()-st.runAt>60){st.runAt=now();
+          try{const d3=new Date(Date.now()-20*60*1000),j3=await getJSON(API+'connections?'+new URLSearchParams({from:st.from,to:st.to,limit:'8',date:ymd(d3),time:hhmm(d3)}));st.runRaw=j3.connections||[]}catch(e){}}
+        updRunning(raw)}
       catch(e){
         if(e.http){setStatus(`Fehler ${e.http} – API nicht erreichbar oder Limit erreicht`);return}
         if(st.live){setStatus('Keine Verbindung zur API – zeige letzten Stand');return}
@@ -512,38 +546,71 @@ async function load(fresh){
   }
 }
 
+/* ---------- Plan B beim Umsteigen: tappbare Alternativen ---------- */
+const sameTrip=(a,b)=>a&&b&&a.journey&&b.journey&&(a.journey.name||'')===(b.journey.name||'')&&String(a.journey.number||'')===String(b.journey.number||'');
+function nextXfer(a){const t=now();for(let i=0;i<a.xfers.length;i++){const x=a.xfers[i];if(x.dep==null||x.dep>=t-60)return i}return -1}
 async function loadPlanB(){
   const c=st.conns[selIndex()];if(!c){st.planB=null;return}
-  const x=analyse(c).xfers[0];if(!x||x.arr==null){st.planB=null;return}
+  const a=analyse(c),xi=nextXfer(a),x=a.xfers[xi];if(!x||x.arr==null){st.planB=null;return}
+  const fromId=String(stn(x.from.arrival).id||x.atId||'');
   let raw;
   if(st.demo)raw=demoPlanB();
   else{
-    const d=new Date(x.arr*1000);
-    const q=new URLSearchParams({from:x.atId||x.at,to:st.to,limit:'10',date:ymd(d),time:hhmm(d)});
+    const d=new Date((x.arr-60)*1000);
+    const q=new URLSearchParams({from:fromId||x.at,to:st.to,limit:'10',date:ymd(d),time:hhmm(d)});
     try{raw=(await getJSON(API+'connections?'+q)).connections||[]}catch(e){return}
   }
-  const orig=vkey(x.to);
-  const rides=[],walks=[];
+  const secs=c.sections||[],fi=secs.indexOf(x.from),pre=secs.slice(0,fi),preF=secs.slice(0,fi+1);
+  const orig=vkey(x.to),planA=arr(c.to);
+  const rides=[],walks=[],opts=[];
   for(const k of raw){
-    const a=analyse(k);if(!a.valid||!a.rides.length)continue;
-    const r=a.rides[0],first=(k.sections||[])[0];
-    if(a.walkTotal===0&&first&&first.journey){
+    const ak=analyse(k);if(!ak.valid||!ak.rides.length)continue;
+    const r=ak.rides[0],first=(k.sections||[])[0];
+    if(first&&first.journey&&sameTrip(first,x.from)){
+      /* sitzen bleiben: gleiche Fahrt weiter, später umsteigen */
+      const plA=(x.from.journey.passList||[]),plB=(first.journey.passList||[]);
+      const merged={journey:Object.assign({},x.from.journey,{passList:plA.concat(plB.slice(1))}),departure:x.from.departure,arrival:first.arrival};
+      const conn={from:secs[0].departure,to:k.to,sections:pre.concat([merged],k.sections.slice(1)),built:true,alt:true};
+      const ax=analyse(conn);if(!ax.valid)continue;
+      opts.push({kind:'stay',conn,r:ak.rides[1]||first,at:stn(first.arrival).name,arr:arr(k.to),buf:ax.xfers[fi]?ax.xfers[fi].buf:null,dep:ak.rides[1]?dep(ak.rides[1].departure):null});
+      continue;
+    }
+    if(a.walkTotal===0&&first&&!first.journey&&walkSec(first)>WMAX)continue;
+    const conn={from:secs[0].departure,to:k.to,sections:preF.concat(k.sections),built:true,alt:true};
+    const ax=analyse(conn);
+    if(ak.walkTotal===0&&first&&first.journey){
       const buf=dep(r.departure)-x.arr-xferNeed(x.from.arrival,r.departure,x.from,r);
-      if(vkey(r)!==orig&&buf>=0)rides.push({k,r,buf});
-    } else walks.push({k,a});
+      if(vkey(r)!==orig&&buf>=0){rides.push({k,r,buf});if(ax.valid)opts.push({kind:'ride',conn,r,arr:arr(k.to),buf,dep:dep(r.departure)})}
+    } else {walks.push({k,a:ak});const d=dep(k.from);if(ax.valid&&d!=null&&d>=x.arr-30&&ak.maxWalk<=WMAX&&vkey(r)!==orig)opts.push({kind:'walk',conn,r,arr:arr(k.to),buf:null,dep:dep(r.departure),wk:walkSec(first)})}
   }
   rides.sort((p,q)=>dep(p.r.departure)-dep(q.r.departure));
   const seen=new Set(),list=rides.filter(o=>{const s=vkey(o.r);return!seen.has(s)&&seen.add(s)}).slice(0,3);
   const bestArr=list.length?arr(list[0].k.to):Infinity;
-  /* Fussweg-Alternativen nur, wenn sie früher ankommen als das erste Tram von Plan B */
-  const wk=walks.filter(o=>{const d=dep(o.k.from),a=arr(o.k.to);return d!=null&&d>=x.arr&&a!=null&&a<bestArr-60})
+  const wk=walks.filter(o=>{const d=dep(o.k.from),aa=arr(o.k.to);return d!=null&&d>=x.arr&&aa!=null&&aa<bestArr-60})
     .sort((p,q)=>arr(p.k.to)-arr(q.k.to)).slice(0,1);
-  /* ganz zu Fuss ans Ziel */
   let foot=null;const p1=ll(x.to.departure),p2=ll(c.to);
-  if(p1&&p2){const m=hav(p1,p2)*1.3,s=m/1.25,a=x.arr+s;if(m<=1600&&a<bestArr-60)foot={m,s,a,to:stn(c.to).name}}
-  st.planB={x,list,walk:wk,foot};
+  if(p1&&p2){const m=hav(p1,p2)*1.3,s=m/1.25,aa=x.arr+s;if(m<=1600&&aa<bestArr-60)foot={m,s,a:aa,to:stn(c.to).name}}
+  /* tappbare Optionen: nach Ankunft, je Fahrt nur einmal, höchstens 3 */
+  const os=new Set();
+  const best=opts.filter(o=>o.arr!=null).sort((p,q)=>p.arr-q.arr||(p.kind==='stay'?-1:1))
+    .filter(o=>{const s=ckey(o.conn);return!os.has(s)&&os.add(s)}).slice(0,3);
+  st.planB={x,xi,list,walk:wk,foot,opts:best,planA,ck:ckey(c)};
 }
-
+function useAlt(i){
+  const pb=st.planB,o=pb&&pb.opts&&pb.opts[i];if(!o)return;
+  const k=ckey(o.conn);
+  st.alts=(st.alts||[]).filter(c=>ckey(c)!==k);st.alts.push(o.conn);
+  if(!st.conns.some(c=>ckey(c)===k)){st.conns.push(o.conn);st.conns.sort((x,y)=>(dep(x.from)??0)-(dep(y.from)??0))}
+  st.planB=null;buzz(40);selectKey(k);setView('plan');
+}
+const pbDelta=(o,pb)=>{if(o.arr==null||pb.planA==null)return'';const d=Math.round((o.arr-pb.planA)/60);return d>0?`+${d} Min.`:d<0?`${-d} Min. früher`:'gleich'};
+function pbRows(pb,n,cls){
+  return pb.opts.slice(0,n).map((o,i)=>{
+    const what=o.kind==='stay'?`Sitzen bleiben bis <b>${esc(short(o.at))}</b>${o.r&&o.r!==o.conn.sections[0]&&o.dep?`, dort ${LN(o.r)} ${hm(o.dep)}`:''}`
+      :o.kind==='walk'?`${mins(o.wk)} Min. zu Fuss, dann ${LN(o.r)} <b>${hm(o.dep)}</b>`
+      :`${LN(o.r)} <b>${hm(o.dep)}</b> ab ${esc(short(stn(o.r.departure).name))}`;
+    return`<button type="button" class="${cls}" data-pb="${i}"><span class="pbw">${what}</span><span class="pba">an ${hm(o.arr)}<small>${pbDelta(o,pb)}</small></span></button>`}).join('');
+}
 /* Anfahrt: Haltestellen VOR dem Einstieg, über die Gegenrichtung an der Endhaltestelle */
 async function loadApproaches(){
   if(st.demo)return;
@@ -703,7 +770,7 @@ function render(){
   const A=st.conns.map(analyse),si=selIndex();
   const best=A[0]&&A[0].level==='bad'?A.findIndex(a=>a.level!=='bad'):-1;
   $('#list').innerHTML=st.conns.length?(st.walkFallback?`<p class="note">Keine Verbindung mit höchstens 5 Min. Fussweg – zeige Varianten mit längerem Fussweg.</p>`:'')
-    +'<h2>Andere Verbindungen ab jetzt · antippen</h2>'+st.conns.map((c,i)=>card(c,A[i],i===si,i===best)).join('')
+    +runRows()+'<h2>Andere Verbindungen ab jetzt · antippen</h2>'+st.conns.map((c,i)=>card(c,A[i],i===si,i===best)).join('')
     +'<p class="foot">Fahrzeugpositionen berechnet aus Fahrplan und Echtzeit-Prognose (kein GPS). Daten: transport.opendata.ch</p>'
     :'<p class="empty">Keine Verbindung gefunden. Haltestellennamen prüfen (z.B. «Basel, Barfüsserplatz»).</p>';
   st.cur={c:st.conns[si],a:A[si]};st.heroSig='';$('#hero').innerHTML='';$('#seg').hidden=!st.conns.length;$('#go').hidden=!st.conns.length;
@@ -853,6 +920,10 @@ function renderHero(){
     html=`<div class="th"><span class="tic">${icon(cr)}</span><div class="tb"><div class="ts">${inR?'Du bist drin ✓':d&&d.gps?'Unterwegs':'Unterwegs (angenommen)'}</div>`;
     html+=`<div class="tt">${LN(cr)} aussteigen: ${esc(short(stn(cr.arrival).name))}</div></div><div class="tr">${hm(arr(cr.arrival))}<small>${left===1?'<b>nächster Halt!</b>':left!=null?'noch '+left+' Halte':'dort an'}</small></div></div>`;
     if(nx)html+=`<div class="gsub">Dann umsteigen: ${LN(nx.to)} ${hm(nx.dep)} · <b style="color:${LC[lvl(nx.buf)]}">${LV[lvl(nx.buf)]}</b> <span class="mu">${bufTxt(nx.buf)}</span></div>`;
+    {const pb=st.planB,L2=nx?lvl(nx.buf):'';
+      if(nx&&(L2==='warn'||L2==='bad')&&pb&&pb.ck===ckey(c)&&pb.xi===ci&&pb.opts.length){
+        html+=`<div class="pbox hero"><div class="pbh">Plan B<small>entscheide bis ${esc(short(nx.fromAt))}</small></div>${pbRows(pb,2,'pbopt')}</div>`;
+        const kk=ckey(c)+'#'+ci+L2;if(st.pbBuzz!==kk){st.pbBuzz=kk;buzz([80,60,80])}}}
     {const kc=esc(vkey(cr)),rsC=rideStatus(cr),bt=[];
       if(!inR){bt.push(`<button type="button" class="gpsbtn" data-act="in" data-r="${kc}">${icon(cr)} Bin drin</button>`);
         if(cr===r0)bt.push(`<button type="button" class="gpsbtn" data-act="missed" data-r="${kc}">Verpasst</button>`);
@@ -893,11 +964,11 @@ function renderFocus(c,a){
       <div class="tr">${hm(dep(r.departure))}<small>an ${hm(arr(r.arrival))}</small></div></div><div class="now"></div><div class="track"></div></div>`);
     const x=a.xfers[k];
     if(x){const L=lvl(x.buf),wk=x.walk&&x.fromAt!==x.at;
-      const fb=(L==='bad'||L==='warn')&&k===0&&st.planB&&st.planB.list.length?st.planB.list[0]:null;
-      parts.push(`<div class="tile xfer ${L}"><div class="th"><div class="tb"><div class="ts">Umsteigen${wk?' · '+mins(x.walk)+' Min. zu Fuss':''}</div><div class="tt">${wk?esc(short(x.fromAt))+' → '+esc(short(x.at)):esc(short(x.at))}</div></div><div class="tr">${LV[L]}<small>${bufTxt(x.buf)}</small></div></div>${fb?`<div class="gsub">Falls verpasst: ${LN(fb.r)} <b>${hm(dep(fb.r.departure))}</b> · an ${hm(arr(fb.k.to))}</div>`:''}</div>`)}
+      const pb=(L==='bad'||L==='warn')&&st.planB&&st.planB.xi===k&&st.planB.ck===ckey(c)&&st.planB.opts.length?st.planB:null;
+      parts.push(`<div class="tile xfer ${L}"><div class="th"><div class="tb"><div class="ts">Umsteigen${wk?' · '+mins(x.walk)+' Min. zu Fuss':''}</div><div class="tt">${wk?esc(short(x.fromAt))+' → '+esc(short(x.at)):esc(short(x.at))}</div></div><div class="tr">${LV[L]}<small>${bufTxt(x.buf)}</small></div></div>${pb?`<div class="pbox"><div class="pbh">Plan B · antippen zum Wechseln<small>entscheide bis ${esc(short(x.fromAt))}</small></div>${pbRows(pb,3,'pbopt')}</div>`:''}</div>`)}
   });
   parts.push(`<div class="tile end"><span class="tic"></span><div class="tb"><div class="ts">Ankunft</div><div class="tt">${esc(short(stn(c.to).name))}</div></div><div class="tr">${hm(arr(c.to))}</div></div>`);
-  F.innerHTML='<div class="tiles"><i class="tarrow" style="margin-top:-9px"></i>'+parts.join('<i class="tarrow"></i>')+'</div>';st.heroSig='';
+  F.innerHTML=runRows()+'<div class="tiles"><i class="tarrow" style="margin-top:-9px"></i>'+parts.join('<i class="tarrow"></i>')+'</div>';st.heroSig='';
   F.querySelectorAll('.tile.ride').forEach(el=>{const r=a.rides[+el.dataset.i];st.band.push({r,track:el.querySelector('.track'),now:el.querySelector('.now'),sig:'',dot:null})});
   renderAlts(c,a);
   tick();
@@ -911,7 +982,8 @@ function renderAlts(c,a){
   let h='';
   if(pb){
     h+=`<div class="altsec"><h3>Anschluss in ${esc(short(pb.x.at))} verpasst?<small>Du bist dort ca. ${hm(pb.x.arr)}</small></h3>`;
-    h+=pb.list.length?pb.list.map(o=>`<div class="atile"><span class="num">${hm(dep(o.r.departure))}</span><span class="lns">${LN(o.r)}</span><span class="ts">${o.buf<120?'knapp':''}</span><span class="ar">Ankunft<b>${hm(arr(o.k.to))}</b></span></div>`).join('')
+    if(pb.opts&&pb.opts.length)h+=`<div class="pbox" style="border:0;padding:0;margin:0 0 8px">${pbRows(pb,3,'pbopt')}</div>`;
+    else h+=pb.list.length?pb.list.map(o=>`<div class="atile"><span class="num">${hm(dep(o.r.departure))}</span><span class="lns">${LN(o.r)}</span><span class="ts">${o.buf<120?'knapp':''}</span><span class="ar">Ankunft<b>${hm(arr(o.k.to))}</b></span></div>`).join('')
       :'<p class="note">Kein anderes Tram oder Bus ab hier.</p>';
     if(pb.foot)h+=`<div class="atile walky"><span class="num">${hm(pb.x.arr)}</span><span class="wchip">${WALK}${mins(pb.foot.s)}'</span><span class="ts">ganz zu Fuss</span><span class="ar">Ankunft<b>${hm(pb.foot.a)}</b></span></div>`;
     h+=pb.walk.map(o=>`<div class="atile walky"><span class="num">${hm(dep(o.k.from))}</span><span class="lns">${lnsOf(o.k)}</span><span class="ar">Ankunft<b>${hm(arr(o.k.to))}</b></span></div>`).join('');
@@ -1107,6 +1179,8 @@ const selectKey=k=>{if(!k||k===st.selKey)return;st.selKey=k;st.planB=null;st.las
   window.scrollTo({top:0,behavior:'smooth'});Promise.all([loadPlanB(),loadApproaches()]).then(render)};
 const pick=el=>{const a=el.closest('article');if(!a)return;selectKey(a.dataset.k);setView('plan')};
 $('#list').addEventListener('click',e=>pick(e.target));
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-pb]');if(b){e.stopPropagation();useAlt(+b.dataset.pb);return}
+  const r=e.target.closest('button[data-run]');if(r){e.stopPropagation();useRunning(r.dataset.run)}},true);
 $('#alts').addEventListener('click',e=>{const s=e.target.closest('button[data-sel]');if(s){selectKey(s.dataset.sel);setView('plan');return}
   const b=e.target.closest('button[data-wk]');if(!b)return;
   const k=(st.walkOptsCur||[]).find(c=>ckey(c)===b.dataset.wk);if(!k)return;
@@ -1149,7 +1223,7 @@ setInterval(tick,1000);
 setInterval(()=>{if(!document.hidden&&st.conns.length&&!st.demo)load(false)},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.conns.length&&!st.demo&&now()-st.updated>20)load(false)});
 loadShapes();
-window.__lg={st,geoFor,pos,along,rideStatus,depStatus,listFor,meOnRide};
+window.__lg={st,geoFor,pos,along,rideStatus,depStatus,listFor,meOnRide,loadPlanB,render,ckey};
 const last=[...hist].sort((a,b)=>b.ts-a.ts)[0];
 if(last){F.value=last.f;To.value=last.t;st.from=last.f;st.to=last.t;load(true)}
 else{renderChips();setStatus('')}
