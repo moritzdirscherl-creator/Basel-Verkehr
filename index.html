@@ -254,6 +254,13 @@ details.planb li{flex-wrap:wrap}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts .gpsbtn{min-height:40px;padding:0 14px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}.acts .gpsbtn svg{width:18px;height:18px}.gpsbtn.ghost{background:transparent;font-weight:500;color:var(--muted)}
 .in.due{color:light-dark(#8a6200,#ffc94d)}
 .runbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.top{display:flex;align-items:center;gap:8px}.top .status{margin-left:auto}
+.sndb{border:0;background:none;font-size:18px;min-width:36px;min-height:36px;cursor:pointer}
+.sndp{margin:6px 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;flex-direction:column;gap:8px;font-size:14px}
+.sndrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sndrow>span{min-width:96px;font-weight:600}
+.sndp input[type=checkbox]{all:revert;width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}label.sndrow{font-weight:600}
+.sndrow button,.sndf{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13px;display:inline-flex;align-items:center;cursor:pointer}
+.sndrow .ghost{background:transparent;color:var(--muted)}
 .pbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
 .pbh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
 .pbh small{text-transform:none;letter-spacing:0;font-weight:500}
@@ -289,7 +296,13 @@ details.planb li{flex-wrap:wrap}
 </head>
 <body>
 <header>
-  <div class="top"><h1>Längt's?<span>Basel</span></h1><span class="status" id="st"></span></div>
+  <div class="top"><h1>Längt's?<span>Basel</span></h1><span class="status" id="st"></span><button type="button" id="sndb" class="sndb" aria-label="Töne">🔊</button></div>
+  <div id="sndp" class="sndp" hidden>
+    <label class="sndrow"><input type="checkbox" id="sndon"> Töne bei «Renn!» und «Verpasst»</label>
+    <div class="sndrow"><span>Renn-Ton</span><button type="button" data-snd-test="renn">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="renn" hidden></label><button type="button" data-snd-clear="renn" class="ghost">Standard</button></div>
+    <div class="sndrow"><span>Verpasst-Ton</span><button type="button" data-snd-test="fah">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="fah" hidden></label><button type="button" data-snd-clear="fah" class="ghost">Standard</button></div>
+    <small class="mu">Standard = selbst erzeugte Töne. Eigene Sound-Dateien bleiben nur auf diesem Gerät.</small>
+  </div>
   <button type="button" id="sum" class="sum" hidden><span id="sumt"></span><span class="edit">Ändern</span></button>
   <form id="f" autocomplete="off">
     <label class="fl" for="from">Von</label>
@@ -895,6 +908,34 @@ function rideStatus(r){
   return{state:'out',pr};
 }
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+/* ---------- Töne: «Renn!» und «Verpasst» (selbst erzeugt oder eigene Datei) ---------- */
+const SND={ctx:null,on:(()=>{try{return localStorage.getItem('lg-snd')!=='off'}catch(e){return true}})()};
+function actx(){try{if(!SND.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;SND.ctx=new A()}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}catch(e){return null}}
+document.addEventListener('pointerdown',()=>actx(),{once:true,capture:true});
+function sndCustom(k){try{return localStorage.getItem('lg-snd-'+k)}catch(e){return null}}
+function say(txt,pitch,rate){try{const s=window.speechSynthesis;if(!s)return;const u=new SpeechSynthesisUtterance(txt);u.lang='de-CH';u.pitch=pitch;u.rate=rate;u.volume=1;s.cancel();s.speak(u)}catch(e){}}
+function tone(c,t0,f0,f1,dur,type,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+dur+0.05);return o}
+function playSnd(k,force){
+  if(!SND.on&&!force)return;
+  const cu=sndCustom(k);if(cu){try{const a=new Audio(cu);a.play().catch(()=>{})}catch(e){}return}
+  const c=actx();
+  if(k==='renn'){
+    if(c){const t=c.currentTime+0.02;[880,1175,1568].forEach((f,i)=>tone(c,t+i*0.11,f,f*1.06,0.09,'square',0.18))}
+    setTimeout(()=>say('Renn!',1.3,1.25),380);
+  } else {
+    if(c){/* «Faaah»: absteigendes, wackelndes Blech */
+      const t=c.currentTime+0.02,o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter(),lfo=c.createOscillator(),lg=c.createGain();
+      o.type='sawtooth';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(150,t+1.3);
+      lfo.frequency.value=6;lg.gain.value=9;lfo.connect(lg).connect(o.frequency);
+      lp.type='lowpass';lp.frequency.setValueAtTime(1800,t);lp.frequency.exponentialRampToValueAtTime(500,t+1.3);
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.06);g.gain.setValueAtTime(0.25,t+0.9);g.gain.exponentialRampToValueAtTime(0.0001,t+1.45);
+      o.connect(lp).connect(g).connect(c.destination);o.start(t);lfo.start(t);o.stop(t+1.5);lfo.stop(t+1.5)}
+    say('Faaaah!',0.7,0.6);
+  }
+}
+function sndUI(){const b=document.getElementById('sndb'),cb=document.getElementById('sndon');if(b)b.textContent=SND.on?'🔊':'🔇';if(cb)cb.checked=SND.on;
+  document.querySelectorAll('[data-snd-clear]').forEach(x=>{x.hidden=!sndCustom(x.dataset.sndClear)})}
 function depStatus(c,a){
   const r0=a&&a.rides[0];if(!r0)return null;
   const tb=dep(r0.departure),t=now();if(tb==null)return null;
@@ -989,7 +1030,10 @@ function renderHero(){
     G.classList.remove('blink');void G.offsetWidth;G.classList.add('blink');
     clearTimeout(st.blinkT);st.blinkT=setTimeout(()=>{const g=document.getElementById('gotile');if(g)g.classList.remove('blink')},4200);
     try{navigator.vibrate&&navigator.vibrate([250,120,250,120,400])}catch(e){}
+    playSnd('renn');
   }
+  /* Verpasst: vorher noch erreichbar (gleiche Verbindung), jetzt weg */
+  if(d&&d.gone&&st.lastDepKey===st.selKey&&st.lastDep&&st.lastDep!=='bad'&&st.fahKey!==st.selKey){st.fahKey=st.selKey;buzz([500]);playSnd('fah')}
   st.lastDep=lv;st.lastDepKey=st.selKey;
 }
 
@@ -1226,6 +1270,14 @@ const selectKey=k=>{if(!k||k===st.selKey)return;st.selKey=k;st.planB=null;st.las
   window.scrollTo({top:0,behavior:'smooth'});Promise.all([loadPlanB(),loadApproaches()]).then(render)};
 const pick=el=>{const a=el.closest('article');if(!a)return;selectKey(a.dataset.k);setView('plan')};
 $('#list').addEventListener('click',e=>pick(e.target));
+$('#sndb').addEventListener('click',()=>{const p=$('#sndp');p.hidden=!p.hidden;sndUI();actx()});
+$('#sndon').addEventListener('change',e=>{SND.on=e.target.checked;try{localStorage.setItem('lg-snd',SND.on?'on':'off')}catch(x){}sndUI()});
+$('#sndp').addEventListener('click',e=>{const t=e.target.closest('[data-snd-test]');if(t){actx();playSnd(t.dataset.sndTest,true);return}
+  const c=e.target.closest('[data-snd-clear]');if(c){try{localStorage.removeItem('lg-snd-'+c.dataset.sndClear)}catch(x){}sndUI()}});
+$('#sndp').addEventListener('change',e=>{const f=e.target.closest('[data-snd-file]');if(!f||!f.files[0])return;const file=f.files[0];
+  if(file.size>1500000){alert('Datei zu gross (max. 1.5 MB)');return}
+  const r=new FileReader();r.onload=()=>{try{localStorage.setItem('lg-snd-'+f.dataset.sndFile,r.result);sndUI();playSnd(f.dataset.sndFile,true)}catch(x){alert('Konnte nicht gespeichert werden (Speicher voll?)')}};r.readAsDataURL(file)});
+sndUI();
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-pb]');if(b){e.stopPropagation();useAlt(+b.dataset.pb);return}
   const r=e.target.closest('button[data-run]');if(r){e.stopPropagation();useRunning(r.dataset.run)}},true);
 $('#alts').addEventListener('click',e=>{const s=e.target.closest('button[data-sel]');if(s){selectKey(s.dataset.sel);setView('plan');return}
