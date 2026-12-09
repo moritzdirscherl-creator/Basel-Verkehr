@@ -301,7 +301,7 @@ details.planb li{flex-wrap:wrap}
     <label class="sndrow"><input type="checkbox" id="sndon"> Töne bei «Renn!» und «Verpasst»</label>
     <div class="sndrow"><span>Renn-Ton</span><button type="button" data-snd-test="renn">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="renn" hidden></label><button type="button" data-snd-clear="renn" class="ghost">Standard</button></div>
     <div class="sndrow"><span>Verpasst-Ton</span><button type="button" data-snd-test="fah">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="fah" hidden></label><button type="button" data-snd-clear="fah" class="ghost">Standard</button></div>
-    <small class="mu">Standard = selbst erzeugte Töne. Eigene Sound-Dateien bleiben nur auf diesem Gerät.</small>
+    <small class="mu" id="sndinfo">Standard = selbst erzeugte Töne. Eigene Sound-Dateien bleiben nur auf diesem Gerät.</small>
   </div>
   <button type="button" id="sum" class="sum" hidden><span id="sumt"></span><span class="edit">Ändern</span></button>
   <form id="f" autocomplete="off">
@@ -913,12 +913,18 @@ const SND={ctx:null,on:(()=>{try{return localStorage.getItem('lg-snd')!=='off'}c
 function actx(){try{if(!SND.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;SND.ctx=new A()}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}catch(e){return null}}
 document.addEventListener('pointerdown',()=>actx(),{once:true,capture:true});
 function sndCustom(k){try{return localStorage.getItem('lg-snd-'+k)}catch(e){return null}}
+/* Sound-Dateien im Repo (sounds/renn.mp3, sounds/fah.mp3 …) – werden genommen, wenn vorhanden */
+SND.repo={};SND.pre={};
+(async()=>{for(const k of ['renn','fah'])for(const ext of ['mp3','m4a','wav','ogg']){const u='sounds/'+k+'.'+ext;
+  try{const r=await fetch(u,{method:'HEAD',cache:'no-cache'});if(r.ok&&!/text\/html/.test(r.headers.get('content-type')||'')){SND.repo[k]=u;try{SND.pre[k]=new Audio(u);SND.pre[k].preload='auto'}catch(e){}break}}catch(e){}}
+  if(typeof sndUI==='function')sndUI()})();
 function say(txt,pitch,rate){try{const s=window.speechSynthesis;if(!s)return;const u=new SpeechSynthesisUtterance(txt);u.lang='de-CH';u.pitch=pitch;u.rate=rate;u.volume=1;s.cancel();s.speak(u)}catch(e){}}
 function tone(c,t0,f0,f1,dur,type,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+dur+0.05);return o}
 function playSnd(k,force){
   if(!SND.on&&!force)return;
   const cu=sndCustom(k);if(cu){try{const a=new Audio(cu);a.play().catch(()=>{})}catch(e){}return}
+  if(SND.repo[k]){try{const a=SND.pre[k]||new Audio(SND.repo[k]);a.currentTime=0;a.play().catch(()=>{})}catch(e){}return}
   const c=actx();
   if(k==='renn'){
     if(c){const t=c.currentTime+0.02;[880,1175,1568].forEach((f,i)=>tone(c,t+i*0.11,f,f*1.06,0.09,'square',0.18))}
@@ -935,7 +941,8 @@ function playSnd(k,force){
   }
 }
 function sndUI(){const b=document.getElementById('sndb'),cb=document.getElementById('sndon');if(b)b.textContent=SND.on?'🔊':'🔇';if(cb)cb.checked=SND.on;
-  document.querySelectorAll('[data-snd-clear]').forEach(x=>{x.hidden=!sndCustom(x.dataset.sndClear)})}
+  document.querySelectorAll('[data-snd-clear]').forEach(x=>{x.hidden=!sndCustom(x.dataset.sndClear)});
+  const inf=document.getElementById('sndinfo');if(inf){const r=Object.keys(SND.repo||{});inf.textContent=(r.length?'Standard = Sound-Dateien aus der App ('+r.map(k=>k==='renn'?'Renn':'Verpasst').join(', ')+')'+(r.length<2?', sonst selbst erzeugt':'')+'.':'Standard = selbst erzeugte Töne.')+' Eigene Dateien bleiben nur auf diesem Gerät.'}}
 function depStatus(c,a){
   const r0=a&&a.rides[0];if(!r0)return null;
   const tb=dep(r0.departure),t=now();if(tb==null)return null;
