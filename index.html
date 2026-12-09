@@ -430,10 +430,11 @@ function walkOpts(sel){
   return tidy(st.raw,undefined,true).filter(c=>{const d=dep(c.from);return d!=null&&d>=t-30}).slice(0,3);
 }
 function updRunning(raw){
-  const t=now(),have=new Set(st.conns.map(ckey)),seen=new Set();
-  st.running=(st.runRaw||[]).concat(raw||[]).filter(c=>{const a=analyse(c),d=dep(c.from),A=arr(c.to),k=ckey(c);
+  /* auch die gerade abgefahrene (noch in der Liste stehende) Verbindung gehört hierher; frischeste Daten zuerst */
+  const t=now(),seen=new Set();
+  st.running=(st.conns||[]).concat(raw||[],st.runRaw||[]).filter(c=>{const a=analyse(c),d=dep(c.from),A=arr(c.to),k=ckey(c);
     const late=(c.sections||[]).some(s=>s._arrived)?-1e9:connNoRT(c)?ARRSLACK:-30;
-    if(!a.valid||!a.rides.length||d==null||A==null||d>=t-20||A+late<=t||have.has(k)||seen.has(k))return false;seen.add(k);return true})
+    if(!a.valid||!a.rides.length||d==null||A==null||d>=t-20||A+late<=t||seen.has(k))return false;seen.add(k);return true})
     .sort((x,y)=>dep(y.from)-dep(x.from)).slice(0,3);
 }
 function runRows(){
