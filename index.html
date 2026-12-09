@@ -255,7 +255,7 @@ details.planb li{flex-wrap:wrap}
 .in.due{color:light-dark(#8a6200,#ffc94d)}
 .runbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
 .top{display:flex;align-items:center;gap:8px}.top .status{margin-left:auto}
-.sndb{border:0;background:none;font-size:18px;min-width:36px;min-height:36px;cursor:pointer}
+.sndb{border:0;background:none;font-size:18px;min-width:36px;min-height:36px;cursor:pointer;padding:0}#sndc{font-size:16px;color:var(--muted);min-width:28px}
 .sndp{margin:6px 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;flex-direction:column;gap:8px;font-size:14px}
 .sndrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sndrow>span{min-width:96px;font-weight:600}
 .sndp input[type=checkbox]{all:revert;width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}label.sndrow{font-weight:600}
@@ -296,11 +296,11 @@ details.planb li{flex-wrap:wrap}
 </head>
 <body>
 <header>
-  <div class="top"><h1>Längt's?<span>Basel</span></h1><span class="status" id="st"></span><button type="button" id="sndb" class="sndb" aria-label="Töne">🔊</button></div>
+  <div class="top"><h1>Längt's?<span>Basel</span></h1><span class="status" id="st"></span><button type="button" id="sndb" class="sndb" aria-label="Töne an oder aus">🔊</button><button type="button" id="sndc" class="sndb" aria-label="Ton-Einstellungen">⚙︎</button></div>
   <div id="sndp" class="sndp" hidden>
-    <label class="sndrow"><input type="checkbox" id="sndon"> Töne bei «Renn!» und «Verpasst»</label>
-    <div class="sndrow"><span>Renn-Ton</span><button type="button" data-snd-test="renn">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="renn" hidden></label><button type="button" data-snd-clear="renn" class="ghost">Standard</button></div>
-    <div class="sndrow"><span>Verpasst-Ton</span><button type="button" data-snd-test="fah">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="fah" hidden></label><button type="button" data-snd-clear="fah" class="ghost">Standard</button></div>
+    <label class="sndrow"><input type="checkbox" id="sndon"> Töne an</label>
+    <div class="sndrow"><input type="checkbox" data-snd-on="renn" aria-label="Renn-Ton an"><span>Renn-Ton</span><button type="button" data-snd-test="renn">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="renn" hidden></label><button type="button" data-snd-clear="renn" class="ghost">Standard</button></div>
+    <div class="sndrow"><input type="checkbox" data-snd-on="fah" aria-label="Verpasst-Ton an"><span>Verpasst-Ton</span><button type="button" data-snd-test="fah">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="fah" hidden></label><button type="button" data-snd-clear="fah" class="ghost">Standard</button></div>
     <small class="mu" id="sndinfo">Standard = selbst erzeugte Töne. Eigene Sound-Dateien bleiben nur auf diesem Gerät.</small>
   </div>
   <button type="button" id="sum" class="sum" hidden><span id="sumt"></span><span class="edit">Ändern</span></button>
@@ -910,6 +910,7 @@ function rideStatus(r){
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 /* ---------- Töne: «Renn!» und «Verpasst» (selbst erzeugt oder eigene Datei) ---------- */
 const SND={ctx:null,on:(()=>{try{return localStorage.getItem('lg-snd')!=='off'}catch(e){return true}})()};
+const sndOne=k=>{try{return localStorage.getItem('lg-snd-on-'+k)!=='off'}catch(e){return true}};
 function actx(){try{if(!SND.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;SND.ctx=new A()}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}catch(e){return null}}
 document.addEventListener('pointerdown',()=>actx(),{once:true,capture:true});
 function sndCustom(k){try{return localStorage.getItem('lg-snd-'+k)}catch(e){return null}}
@@ -922,7 +923,7 @@ function say(txt,pitch,rate){try{const s=window.speechSynthesis;if(!s)return;con
 function tone(c,t0,f0,f1,dur,type,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+dur+0.05);return o}
 function playSnd(k,force){
-  if(!SND.on&&!force)return;
+  if(!force&&(!SND.on||!sndOne(k)))return;
   const cu=sndCustom(k);if(cu){try{const a=new Audio(cu);a.play().catch(()=>{})}catch(e){}return}
   if(SND.repo[k]){try{const a=SND.pre[k]||new Audio(SND.repo[k]);a.currentTime=0;a.play().catch(()=>{})}catch(e){}return}
   const c=actx();
@@ -940,7 +941,8 @@ function playSnd(k,force){
     say('Faaaah!',0.7,0.6);
   }
 }
-function sndUI(){const b=document.getElementById('sndb'),cb=document.getElementById('sndon');if(b)b.textContent=SND.on?'🔊':'🔇';if(cb)cb.checked=SND.on;
+function sndUI(){const b=document.getElementById('sndb'),cb=document.getElementById('sndon');if(b){b.textContent=SND.on?'🔊':'🔇';b.title=SND.on?'Töne an – tippen zum Ausschalten':'Töne aus – tippen zum Einschalten'}if(cb)cb.checked=SND.on;
+  document.querySelectorAll('[data-snd-on]').forEach(x=>{x.checked=sndOne(x.dataset.sndOn);x.disabled=!SND.on});
   document.querySelectorAll('[data-snd-clear]').forEach(x=>{x.hidden=!sndCustom(x.dataset.sndClear)});
   const inf=document.getElementById('sndinfo');if(inf){const r=Object.keys(SND.repo||{});inf.textContent=(r.length?'Standard = Sound-Dateien aus der App ('+r.map(k=>k==='renn'?'Renn':'Verpasst').join(', ')+')'+(r.length<2?', sonst selbst erzeugt':'')+'.':'Standard = selbst erzeugte Töne.')+' Eigene Dateien bleiben nur auf diesem Gerät.'}}
 function depStatus(c,a){
@@ -1277,11 +1279,15 @@ const selectKey=k=>{if(!k||k===st.selKey)return;st.selKey=k;st.planB=null;st.las
   window.scrollTo({top:0,behavior:'smooth'});Promise.all([loadPlanB(),loadApproaches()]).then(render)};
 const pick=el=>{const a=el.closest('article');if(!a)return;selectKey(a.dataset.k);setView('plan')};
 $('#list').addEventListener('click',e=>pick(e.target));
-$('#sndb').addEventListener('click',()=>{const p=$('#sndp');p.hidden=!p.hidden;sndUI();actx()});
-$('#sndon').addEventListener('change',e=>{SND.on=e.target.checked;try{localStorage.setItem('lg-snd',SND.on?'on':'off')}catch(x){}sndUI()});
+function sndSet(on){SND.on=on;try{localStorage.setItem('lg-snd',on?'on':'off')}catch(x){}sndUI();
+  const s=document.getElementById('st');if(s){const o=s.textContent;s.textContent=on?'Töne an':'Töne aus';setTimeout(()=>{if(s.textContent===(on?'Töne an':'Töne aus'))s.textContent=o},1500)}}
+$('#sndb').addEventListener('click',()=>{actx();sndSet(!SND.on)});
+$('#sndc').addEventListener('click',()=>{const p=$('#sndp');p.hidden=!p.hidden;sndUI();actx()});
+$('#sndon').addEventListener('change',e=>sndSet(e.target.checked));
 $('#sndp').addEventListener('click',e=>{const t=e.target.closest('[data-snd-test]');if(t){actx();playSnd(t.dataset.sndTest,true);return}
   const c=e.target.closest('[data-snd-clear]');if(c){try{localStorage.removeItem('lg-snd-'+c.dataset.sndClear)}catch(x){}sndUI()}});
-$('#sndp').addEventListener('change',e=>{const f=e.target.closest('[data-snd-file]');if(!f||!f.files[0])return;const file=f.files[0];
+$('#sndp').addEventListener('change',e=>{const o=e.target.closest('[data-snd-on]');if(o){try{localStorage.setItem('lg-snd-on-'+o.dataset.sndOn,o.checked?'on':'off')}catch(x){}return}
+  const f=e.target.closest('[data-snd-file]');if(!f||!f.files[0])return;const file=f.files[0];
   if(file.size>1500000){alert('Datei zu gross (max. 1.5 MB)');return}
   const r=new FileReader();r.onload=()=>{try{localStorage.setItem('lg-snd-'+f.dataset.sndFile,r.result);sndUI();playSnd(f.dataset.sndFile,true)}catch(x){alert('Konnte nicht gespeichert werden (Speicher voll?)')}};r.readAsDataURL(file)});
 sndUI();
