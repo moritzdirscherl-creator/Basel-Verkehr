@@ -951,10 +951,14 @@ SND.repo={};SND.pre={};
 function say(txt,pitch,rate){try{const s=window.speechSynthesis;if(!s)return;const u=new SpeechSynthesisUtterance(txt);u.lang='de-CH';u.pitch=pitch;u.rate=rate;u.volume=1;s.cancel();s.speak(u)}catch(e){}}
 function tone(c,t0,f0,f1,dur,type,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+dur+0.05);return o}
+/* Clips höchstens SNDMAX Sekunden, am Ende sanft ausblenden */
+const SNDMAX=6;
+function playClip(a){clearInterval(a._f);clearTimeout(a._t);a.volume=1;a.currentTime=0;a.play().catch(()=>{});
+  a._t=setTimeout(()=>{a._f=setInterval(()=>{a.volume=Math.max(0,a.volume-0.1);if(a.volume<=0.01){clearInterval(a._f);a.pause();a.volume=1}},50)},(SNDMAX-0.5)*1000)}
 function playSnd(k,force){
   if(!force&&(!SND.on||!sndOne(k)))return;
-  const cu=sndCustom(k);if(cu){try{const a=new Audio(cu);a.play().catch(()=>{})}catch(e){}return}
-  if(SND.repo[k]){try{const a=SND.pre[k]||new Audio(SND.repo[k]);a.currentTime=0;a.play().catch(()=>{})}catch(e){}return}
+  const cu=sndCustom(k);if(cu){try{playClip(new Audio(cu))}catch(e){}return}
+  if(SND.repo[k]){try{playClip(SND.pre[k]||new Audio(SND.repo[k]))}catch(e){}return}
   const c=actx();
   if(k==='renn'){
     if(c){const t=c.currentTime+0.02;[880,1175,1568].forEach((f,i)=>tone(c,t+i*0.11,f,f*1.06,0.09,'square',0.18))}
