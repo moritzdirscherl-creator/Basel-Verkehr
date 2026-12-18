@@ -472,7 +472,7 @@ function walkOpts(sel){
 function updRunning(raw){
   /* auch die gerade abgefahrene (noch in der Liste stehende) Verbindung gehört hierher; frischeste Daten zuerst */
   const t=now(),seen=new Set();
-  st.running=(st.conns||[]).concat(raw||[],st.runRaw||[]).filter(c=>{const a=analyse(c),d=dep(c.from),A=arr(c.to),k=ckey(c);
+  st.running=(st.conns||[]).concat(raw||[],st.runRaw||[]).slice().sort((x,y)=>(arr(x.to)??9e12)-(arr(y.to)??9e12)).filter(c=>{const a=analyse(c),d=dep(c.from),A=arr(c.to),f0r=(c.sections||[])[0],k=f0r&&f0r.journey?vkey(f0r):ckey(c);
     const late=(c.sections||[]).some(s=>s._arrived)?-1e9:connNoRT(c)?ARRSLACK:-30;
     /* nur Fahrten, die direkt an deiner Haltestelle abfahren – keine Fusswege vorneweg */
     const f0=(c.sections||[])[0];if(!f0||!f0.journey)return false;
