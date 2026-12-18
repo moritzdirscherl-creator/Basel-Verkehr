@@ -261,6 +261,33 @@ details.planb li{flex-wrap:wrap}
 .sndp input[type=checkbox]{all:revert;width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}label.sndrow{font-weight:600}
 .sndrow button,.sndf{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13px;display:inline-flex;align-items:center;cursor:pointer}
 .sndrow .ghost{background:transparent;color:var(--muted)}
+.v-alt #go{display:none}
+#gpsb.off{filter:grayscale(1);opacity:.45}
+.tl{list-style:none;margin:6px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:46px 18px minmax(0,1fr);column-gap:8px;position:relative;padding:6px 0}
+.tl li:not(:last-child)::before{content:"";position:absolute;left:62px;top:24px;bottom:-8px;width:2px;background:var(--line)}
+.tl-t{font:700 17px "Barlow Semi Condensed",sans-serif;text-align:right;padding-top:1px}
+.tl-m{text-align:center;color:var(--muted);font-size:13px;line-height:22px;position:relative;z-index:1}
+.tl-b{min-width:0}.tl-h{font-size:15px;font-weight:600;line-height:22px}.tl-h .ln{vertical-align:middle}
+.tl .now{font-size:13px;color:var(--muted);margin-top:1px}.tl .now b{color:var(--ink)}
+.tl .nort{color:light-dark(#8a6200,#ffc94d)}
+.tl-ride.cur{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 0;margin:2px 0}
+.tl-ride.cur::before{display:none}
+.tl-ride.cur .now{color:var(--ink);font-size:14px}
+.tl-x .tl-m{color:var(--lt,var(--muted))}.tl-x.ok .tl-m,.tl-x.ok .tl-s b{color:var(--ok)}.tl-x.warn .tl-m,.tl-x.warn .tl-s b{color:var(--warn)}.tl-x.bad .tl-m,.tl-x.bad .tl-s b{color:var(--bad)}
+.tl-s{font-size:13px;color:var(--muted)}
+.tl-done .tl-b{font-size:13px;color:var(--muted);line-height:22px}.tl-done .tl-m{color:var(--ok)}
+.tl-walk .tl-b{font-size:13px;line-height:22px}
+.tl-end .tl-m{color:var(--ink)}.tl-end .tl-h{font-size:16px}
+.lnk{border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:6px 0 0;cursor:pointer}
+.alist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.arow{display:grid;grid-template-columns:12px 58px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font-size:14px;cursor:pointer;min-height:48px}
+.arow:last-child{border-bottom:0}.arow.cur{background:color-mix(in srgb,var(--ink) 6%,var(--card))}
+.adot{width:10px;height:10px;border-radius:50%;background:var(--ok)}.adot.renn{background:var(--warn)}.adot.bad{background:var(--bad)}
+.at{font:700 18px "Barlow Semi Condensed",sans-serif}.at .late{font:600 12px system-ui;color:var(--warn);margin-left:3px}
+.al{display:flex;gap:4px;align-items:center;flex-wrap:wrap;min-width:0}.al small{font-size:12px;color:var(--muted)}.al .xwarn{color:var(--warn)}.al .xbad{color:var(--bad)}
+.aa{text-align:right;font:700 16px "Barlow Semi Condensed",sans-serif}.aa small{display:block;font:500 12px system-ui;color:var(--muted)}
+.pbd summary{cursor:pointer;font-size:14px;font-weight:600;list-style-position:inside}.pbd summary small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-left:16px}
 .pbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
 .pbh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
 .pbh small{text-transform:none;letter-spacing:0;font-weight:500}
@@ -296,7 +323,7 @@ details.planb li{flex-wrap:wrap}
 </head>
 <body>
 <header>
-  <div class="top"><h1>Längt's?<span>Basel</span></h1><span class="status" id="st"></span><button type="button" id="sndb" class="sndb" aria-label="Töne an oder aus">🔊</button><button type="button" id="sndc" class="sndb" aria-label="Ton-Einstellungen">⚙︎</button></div>
+  <div class="top"><h1>Längt's?<span>Basel</span></h1><span class="status" id="st"></span><button type="button" id="gpsb" class="sndb" aria-label="Standort">📍</button><button type="button" id="sndb" class="sndb" aria-label="Töne an oder aus">🔊</button><button type="button" id="sndc" class="sndb" aria-label="Ton-Einstellungen">⚙︎</button></div>
   <div id="sndp" class="sndp" hidden>
     <label class="sndrow"><input type="checkbox" id="sndon"> Töne an</label>
     <div class="sndrow"><input type="checkbox" data-snd-on="renn" aria-label="Renn-Ton an"><span>Renn-Ton</span><button type="button" data-snd-test="renn">▶︎ Test</button><label class="sndf">Eigener …<input type="file" accept="audio/*" data-snd-file="renn" hidden></label><button type="button" data-snd-clear="renn" class="ghost">Standard</button></div>
@@ -992,43 +1019,38 @@ function renderHero(){
       :d.src==='gps'&&d.need>0?`${mins(d.need)} Min. zu Fuss zur <b>${esc(short(stn(r0.departure).name))}</b>`
       :`ab <b>${esc(short(stn(r0.departure).name))}</b>`;
     html=`<div class="th"><span class="tic">${!atS&&(walkFirst||d.src==='gps')?WALK:icon(r0)}</span><div class="tb"><div class="ts">Abfahrt</div><div class="tt gw">${d.way?'Evtl. noch da':DV[d.level]}</div></div><div class="tr"><span class="cdv"></span><small class="cdl"></small></div></div>
-      <div class="gsub">${how} · ${LN(r0)} ${hm(d.tb)}${mode(r0)==='train'&&plat(r0.departure)?` · <b>Gleis ${esc(plat(r0.departure))}</b>`:''}${!meFresh()&&!atS?' <button type="button" class="gpsbtn" data-act="gps">📍 Standort an</button>':''}</div>`;
-    if(d.nort)html+=`<div class="gsub nortw">⚠︎ Für diesen ${LN(r0)} gibt es gerade <b>keine Echtzeit</b> – Zeit und Position nur laut Fahrplan. Verspätung möglich.</div>`;
-    if(d.due&&d.nort)html+=`<div class="gsub">Laut Fahrplan fällig. Ohne Echtzeit weiss niemand, wo er ist – warte bis zu 5 Min.</div>`;
-    else if(d.due&&d.way)html+=`<div class="gsub">Laut Daten abgefahren – ist es verspätet, reicht es evtl. noch. Lohnt sich, wenn du es schon siehst.</div>`;
-    else if(d.due)html+=`<div class="gsub">Laut Daten abgefahren – die Echtzeit hinkt oft etwa 1 Min. hinterher. Noch nicht gekommen? Einfach warten.</div>`;
+      <div class="gsub">${how} · ${LN(r0)} ${hm(d.tb)}${mode(r0)==='train'&&plat(r0.departure)?` · <b>Gleis ${esc(plat(r0.departure))}</b>`:''} · an ${esc(short(stn(c.to).name))} <b>${hm(arr(c.to))}</b></div>`;
+    if(d.due)html+=`<div class="gsub mu">${d.nort?'Keine Echtzeit – warte bis 5 Min.':d.way?'Ist es verspätet, reicht es evtl. noch.':'Echtzeit hinkt oft ~1 Min. – einfach warten.'}</div>`;
+    else if(d.nort)html+=`<div class="gsub nortw">⚠︎ Keine Echtzeit – nur Fahrplan</div>`;
     if(!d.gone){const bt=[];
-      if(!atS)bt.push(`<button type="button" class="gpsbtn" data-act="stop" data-r="${k0}">🚏 Bin an der Haltestelle</button>`);
-      else if(d.src==='tap')bt.push(`<button type="button" class="gpsbtn ghost" data-act="undo" data-r="${k0}">Doch nicht</button>`);
+      if(atS&&d.src==='tap')bt.push(`<button type="button" class="gpsbtn ghost" data-act="undo" data-r="${k0}">Doch nicht an der Haltestelle</button>`);
+      else if(!atS&&!meFresh()&&d.tb-t<=600)bt.push(`<button type="button" class="gpsbtn ghost" data-act="stop" data-r="${k0}">Bin an der Haltestelle</button>`);
       if(d.tb-t<=180||d.due)bt.push(`<button type="button" class="gpsbtn" data-act="in" data-r="${k0}">${icon(r0)} Bin drin</button>`);
       if(d.due)bt.push(`<button type="button" class="gpsbtn" data-act="missed" data-r="${k0}">Verpasst</button>`);
-      html+=`<div class="acts">${bt.join('')}</div>`}
+      if(bt.length)html+=`<div class="acts">${bt.join('')}</div>`}
     else if(d.likely&&!st.manual.get(vkey(r0)))html+=`<div class="acts"><button type="button" class="gpsbtn" data-act="in" data-r="${k0}">${icon(r0)} Doch erwischt</button></div>`;
     else if(st.manual.get(vkey(r0))==='missed')html+=`<div class="acts"><button type="button" class="gpsbtn ghost" data-act="undo" data-r="${k0}">Doch erwischt?</button></div>`;
     if(d.level==='bad'){const n=nextOk();
       if(n)html+=`<div class="alt">Nächste: ${n.a.rides.map(r=>LN(r)).join(' ')} <b>${hm(n.d.tb)}</b> <span class="mu">${DV[n.d.level]}</span><button type="button" data-k="${esc(ckey(n.c))}">Anzeigen</button></div>`}
-    const w=walkOpts(c).filter(k=>arr(k.to)!=null&&arr(c.to)-arr(k.to)>=300).sort((x,y)=>arr(x.to)-arr(y.to))[0];
-    if(w)html+=`<div class="tip">${WALK}<span>Mit Fussweg <b>${Math.round((arr(c.to)-arr(w.to))/60)} Min. früher</b>: ${lnsOf(w)} an ${hm(arr(w.to))}</span><button type="button" data-view="alt">Ansehen</button></div>`;
   } else {
     const inR=a.rides.find(r=>{const x=rideStatus(r);return x&&x.state==='in'});
     const cr=inR||a.rides.find(r=>arr(r.arrival)!=null&&t<arr(r.arrival))||a.rides[a.rides.length-1];
     const P=pos(cr),left=P?Math.max(0,P.n-Math.floor(P.prog+0.02)):null;
     cls=inR?'ok':'ride0';
     const ci=a.rides.indexOf(cr),nx=a.xfers[ci];
-    html=`<div class="th"><span class="tic">${icon(cr)}</span><div class="tb"><div class="ts">${inR?'Du bist drin ✓':d&&d.gps?'Unterwegs':'Unterwegs (angenommen)'}</div>`;
-    html+=`<div class="tt">${LN(cr)} aussteigen: ${esc(short(stn(cr.arrival).name))}</div></div><div class="tr">${hm(arr(cr.arrival))}<small>${left===1?'<b>nächster Halt!</b>':left!=null?'noch '+left+' Halte':'dort an'}</small></div></div>`;
-    if(nx)html+=`<div class="gsub">Dann umsteigen: ${LN(nx.to)} ${hm(nx.dep)} · <b style="color:${LC[lvl(nx.buf)]}">${LV[lvl(nx.buf)]}</b> <span class="mu">${bufTxt(nx.buf)}</span></div>`;
+    html=`<div class="th"><span class="tic">${icon(cr)}</span><div class="tb"><div class="ts">${inR?'Im '+LN(cr)+' ✓':'Unterwegs?'}</div>`;
+    html+=`<div class="tt">aussteigen ${esc(short(stn(cr.arrival).name))}</div></div><div class="tr">${hm(arr(cr.arrival))}<small>${left===1?'<b>nächster Halt!</b>':left!=null?'noch '+left+' Halte':''}</small></div></div>`;
+    if(nx)html+=`<div class="gsub">Dann ${LN(nx.to)} ${hm(nx.dep)} · <b style="color:${LC[lvl(nx.buf)]}">${LV[lvl(nx.buf)]}</b> <span class="mu">${bufTxt(nx.buf)}</span></div>`;
+    else html+=`<div class="gsub mu">Ziel ${esc(short(stn(c.to).name))} · an ${hm(arr(c.to))}</div>`;
     {const pb=st.planB,L2=nx?lvl(nx.buf):'';
       if(nx&&(L2==='warn'||L2==='bad')&&pb&&pb.ck===ckey(c)&&pb.xi===ci&&pb.opts.length){
         html+=`<div class="pbox hero"><div class="pbh">Plan B<small>entscheide bis ${esc(short(nx.fromAt))}</small></div>${pbRows(pb,2,'pbopt')}</div>`;
         const kk=ckey(c)+'#'+ci+L2;if(st.pbBuzz!==kk){st.pbBuzz=kk;buzz([80,60,80])}}}
     {const kc=esc(vkey(cr)),rsC=rideStatus(cr),bt=[];
       if(!inR){bt.push(`<button type="button" class="gpsbtn" data-act="in" data-r="${kc}">${icon(cr)} Bin drin</button>`);
-        if(cr===r0)bt.push(`<button type="button" class="gpsbtn" data-act="missed" data-r="${kc}">Verpasst</button>`);
-        if(!meFresh())bt.push(`<button type="button" class="gpsbtn" data-act="gps">📍 Standort an</button>`)}
-      else if(rsC&&rsC.manual)bt.push(`<button type="button" class="gpsbtn ghost" data-act="undo" data-r="${kc}">Doch nicht drin</button>`);
-      else bt.push(`<button type="button" class="gpsbtn ghost" data-act="no" data-r="${kc}">Bin nicht drin</button>`);
-      html+=`<div class="acts">${bt.join('')}</div>`}
+        if(cr===r0)bt.push(`<button type="button" class="gpsbtn ghost" data-act="missed" data-r="${kc}">Verpasst</button>`)}
+      if(bt.length)html+=`<div class="acts">${bt.join('')}</div>`;
+      else html+=`<button type="button" class="lnk" data-act="${rsC&&rsC.manual?'undo':'no'}" data-r="${kc}">doch nicht drin</button>`}
     /* Aussteige-Alarm einmal pro Fahrt */
     const ak=vkey(cr);if(inR&&left===1&&!st.alerted.has(ak)){st.alerted.add(ak);buzz([300,150,300,150,300]);G.classList.remove('blink');void G.offsetWidth;G.classList.add('blink');setTimeout(()=>{const g=document.getElementById('gotile');if(g)g.classList.remove('blink')},4200)}
   }
@@ -1052,50 +1074,58 @@ function renderHero(){
 function renderFocus(c,a){
   const F=$('#focus');st.band=[];
   if(!c||!a){F.innerHTML='';renderAlts(null,null);return}
-  const parts=[];let k=-1;
+  const t=now(),rows=[];
+  /* aktuelle Fahrt: erste, die noch nicht angekommen ist (oder in der du sitzt) */
+  let cur=a.rides.findIndex(r=>{const x=rideStatus(r);return x&&x.state==='in'});
+  if(cur<0)cur=a.rides.findIndex(r=>{const A=arr(r.arrival);return A==null||A>t});
+  if(cur<0)cur=a.rides.length;
+  const done=a.rides.slice(0,cur);
+  if(done.length)rows.push(`<li class="tl-done"><span class="tl-t"></span><span class="tl-m">✓</span><div class="tl-b">${done.map(r=>`${LN(r)} ${esc(short(stn(r.departure).name))} → ${esc(short(stn(r.arrival).name))}`).join(' · ')}</div></li>`);
+  let k=-1;
   (c.sections||[]).forEach((s,si)=>{
     if(!s.journey){
-      if(si===0)return;
-      const m=mins(walkSec(s)),to=esc(short(stn(s.arrival).name));
-      parts.push(`<div class="tile walk"><span class="tic">${WALK}</span><div class="tb"><div class="tt">${m} Min. zu Fuss</div><div class="ts">${k<0?'zur Haltestelle':'bis'} ${to}</div></div>${k<0?`<div class="tr">${hm(dep(s.departure))}<small>los</small></div>`:''}</div>`);
+      if(si===0||k+1<cur)return;
+      rows.push(`<li class="tl-walk"><span class="tl-t"></span><span class="tl-m">${WALK}</span><div class="tl-b"><span class="mu">${mins(walkSec(s))} Min. zu Fuss bis ${esc(short(stn(s.arrival).name))}</span></div></li>`);
       return;
     }
-    k++;const r=s;
-    parts.push(`<div class="tile ride" data-i="${k}"><div class="th">${LN(r,'big')}<div class="tb"><div class="tt">${esc(short(stn(r.departure).name))} → ${esc(short(stn(r.arrival).name))}</div><div class="ts">${MODEN[mode(r)]} Richtung ${esc(short(r.journey.to))}${mode(r)==='train'&&plat(r.departure)?` · <b>Gleis ${esc(plat(r.departure))}</b>`:''}</div></div>
-      <div class="tr">${hm(dep(r.departure))}<small>an ${hm(arr(r.arrival))}</small></div></div><div class="now"></div><div class="track"></div></div>`);
+    k++;if(k<cur)return;
+    const r=s,isCur=k===cur,tr=mode(r)==='train'&&plat(r.departure)?` · Gleis ${esc(plat(r.departure))}`:'';
+    rows.push(`<li class="tl-ride${isCur?' cur':''}" data-i="${k}"><span class="tl-t">${hm(dep(r.departure))}</span><span class="tl-m">●</span><div class="tl-b"><div class="tl-h">${esc(short(stn(r.departure).name))} ${LN(r)} <span class="mu">→ ${esc(short(r.journey.to))}${tr}</span></div><div class="now"></div></div></li>`);
     const x=a.xfers[k];
     if(x){const L=lvl(x.buf),wk=x.walk&&x.fromAt!==x.at;
       const pb=(L==='bad'||L==='warn')&&st.planB&&st.planB.xi===k&&st.planB.ck===ckey(c)&&st.planB.opts.length?st.planB:null;
-      parts.push(`<div class="tile xfer ${L}"><div class="th"><div class="tb"><div class="ts">Umsteigen${wk?' · '+mins(x.walk)+' Min. zu Fuss':''}</div><div class="tt">${wk?esc(short(x.fromAt))+' → '+esc(short(x.at)):esc(short(x.at))}</div></div><div class="tr">${LV[L]}<small>${bufTxt(x.buf)}</small></div></div>${pb?`<div class="pbox"><div class="pbh">Plan B · antippen zum Wechseln<small>entscheide bis ${esc(short(x.fromAt))}</small></div>${pbRows(pb,3,'pbopt')}</div>`:''}</div>`)}
+      rows.push(`<li class="tl-x ${L}"><span class="tl-t">${hm(x.arr)}</span><span class="tl-m">◆</span><div class="tl-b"><div class="tl-h">${wk?esc(short(x.fromAt))+' → '+esc(short(x.at)):esc(short(x.at))}</div><div class="tl-s"><b>${LV[L]}</b> · umsteigen${wk?', '+mins(x.walk)+' Min. zu Fuss':''} · ${bufTxt(x.buf)}</div>${pb?`<div class="pbox"><div class="pbh">Plan B<small>entscheide bis ${esc(short(x.fromAt))}</small></div>${pbRows(pb,3,'pbopt')}</div>`:''}</div></li>`)}
   });
-  parts.push(`<div class="tile end"><span class="tic"></span><div class="tb"><div class="ts">Ankunft</div><div class="tt">${esc(short(stn(c.to).name))}</div></div><div class="tr">${hm(arr(c.to))}</div></div>`);
-  F.innerHTML='<div class="tiles"><i class="tarrow" style="margin-top:-9px"></i>'+parts.join('<i class="tarrow"></i>')+'</div>';st.heroSig='';
-  F.querySelectorAll('.tile.ride').forEach(el=>{const r=a.rides[+el.dataset.i];st.band.push({r,track:el.querySelector('.track'),now:el.querySelector('.now'),sig:'',dot:null})});
+  rows.push(`<li class="tl-end"><span class="tl-t">${hm(arr(c.to))}</span><span class="tl-m">◉</span><div class="tl-b"><div class="tl-h">${esc(short(stn(c.to).name))}</div></div></li>`);
+  F.innerHTML='<ol class="tl">'+rows.join('')+'</ol>';st.heroSig='';
+  F.querySelectorAll('.tl-ride').forEach(el=>{const r=a.rides[+el.dataset.i];st.band.push({r,track:null,now:el.querySelector('.now'),sig:'',dot:null})});
   renderAlts(c,a);
   tick();
 }
 /* ---------- Alternativen-Tab ---------- */
 const lnsOf=k=>(k.sections||[]).map(s=>s.journey?LN(s):`<span class="wchip">${WALK}${mins(walkSec(s))}'</span>`).join('');
+function altRow(k,cur,opt){
+  const ak=analyse(k),d=dep(k.from),A=arr(k.to),isCur=k===cur;
+  const ds=depStatus(k,ak),L=ds&&!ds.boarded?ds.level:'ok',xL=ak.level==='bad'?'bad':ak.level==='warn'?'warn':'';
+  const dl=(()=>{if(isCur)return'jetzt';if(A==null||!cur||arr(cur.to)==null)return'';const m=Math.round((A-arr(cur.to))/60);return m>0?'+'+m:m<0?'−'+(-m):'='})();
+  const late=Math.round(((d??0)-(k.from.departureTimestamp??0))/60);
+  return`<button type="button" class="arow${isCur?' cur':''}" data-${opt&&opt.wk?'wk':'sel'}="${esc(ckey(k))}"><span class="adot ${L==='due'?'renn':L}"></span><b class="at">${hm(d)}${late>=1?`<small class="late">+${late}</small>`:''}</b><span class="al">${lnsOf(k)}${xL?` <small class="x${xL}">${xL==='bad'?'Umstieg längt nid':'knapp'}</small>`:''}</span><span class="aa">${hm(A)}<small>${dl}</small></span></button>`;
+}
 function renderAlts(c,a){
   const E=$('#alts'),btn=$('#altbtn');
   if(!c||!a){E.innerHTML='';btn.innerHTML='Alternativen';return}
   const pb=st.planB&&st.planB.x?st.planB:null,wo=walkOpts(c);st.walkOptsCur=wo;
-  let h='';
-  if(pb){
-    h+=`<div class="altsec"><h3>Anschluss in ${esc(short(pb.x.at))} verpasst?<small>Du bist dort ca. ${hm(pb.x.arr)}</small></h3>`;
-    if(pb.opts&&pb.opts.length)h+=`<div class="pbox" style="border:0;padding:0;margin:0 0 8px">${pbRows(pb,3,'pbopt')}</div>`;
-    else h+=pb.list.length?pb.list.map(o=>`<div class="atile"><span class="num">${hm(dep(o.r.departure))}</span><span class="lns">${LN(o.r)}</span><span class="ts">${o.buf<120?'knapp':''}</span><span class="ar">Ankunft<b>${hm(arr(o.k.to))}</b></span></div>`).join('')
-      :'<p class="note">Kein anderes Tram oder Bus ab hier.</p>';
-    if(pb.foot)h+=`<div class="atile walky"><span class="num">${hm(pb.x.arr)}</span><span class="wchip">${WALK}${mins(pb.foot.s)}'</span><span class="ts">ganz zu Fuss</span><span class="ar">Ankunft<b>${hm(pb.foot.a)}</b></span></div>`;
-    h+=pb.walk.map(o=>`<div class="atile walky"><span class="num">${hm(dep(o.k.from))}</span><span class="lns">${lnsOf(o.k)}</span><span class="ar">Ankunft<b>${hm(arr(o.k.to))}</b></span></div>`).join('');
-    h+='</div>';
+  let h=runRows();
+  const nx=st.conns.filter(k=>k===c||(dep(k.from)??0)>now()-30).slice(0,6);
+  if(nx.length)h+=`<div class="altsec"><h3>Verbindungen<small>Abfahrt · Linien · Ankunft</small></h3><div class="alist">${nx.map(k=>altRow(k,c)).join('')}</div></div>`;
+  if(wo.length)h+=`<div class="altsec"><h3>Mit längerem Fussweg<small>über 5 Min. zu Fuss</small></h3><div class="alist">${wo.map(k=>altRow(k,c,{wk:1})).join('')}</div></div>`;
+  if(pb){const L=lvl(pb.x.buf),open=L==='warn'||L==='bad';
+    h+=`<details class="altsec pbd"${open?' open':''}><summary>Anschluss in ${esc(short(pb.x.at))} verpasst?<small>du bist dort ca. ${hm(pb.x.arr)}</small></summary>`;
+    if(pb.opts&&pb.opts.length)h+=`<div class="pbox" style="border:0;padding:0;margin:6px 0 0">${pbRows(pb,3,'pbopt')}</div>`;
+    else h+='<p class="note">Kein anderes Tram oder Bus ab hier.</p>';
+    if(pb.foot)h+=`<p class="note">${WALK} Ganz zu Fuss: an ${hm(pb.foot.a)}</p>`;
+    h+='</details>';
   }
-  if(wo.length){
-    h+=`<div class="altsec" id="walksec"><h3>Mit längerem Fussweg<small>über 5 Min. zu Fuss</small></h3>`+wo.map(k=>{const df=Math.round((arr(c.to)-arr(k.to))/60);return`<div class="atile walky"><span class="num">${hm(dep(k.from))}</span><span class="lns">${lnsOf(k)}</span><span class="ar">${df>0?df+' Min. früher':df<0?(-df)+' Min. später':'gleich schnell'}<b>${hm(arr(k.to))}</b></span><button type="button" class="pbgo" data-wk="${esc(ckey(k))}">Anzeigen</button></div>`}).join('')+'</div>';
-  }
-  const nx=st.conns.filter(k=>k!==c&&(dep(k.from)??0)>now()-30).slice(0,4);
-  if(nx.length)h=`<div class="altsec"><h3>Spätere Verbindungen</h3>`+nx.map(k=>{const ak=analyse(k);return`<div class="atile"><span class="num">${hm(dep(k.from))}</span><span class="lns">${lnsOf(k)}</span><span class="ts">${ak.level==='direct'?(ak.walkTotal?'':'direkt'):'Umstieg: '+LV[ak.level]}</span><span class="ar">Ankunft<b>${hm(arr(k.to))}</b></span><button type="button" class="pbgo" data-sel="${esc(ckey(k))}">Anzeigen</button></div>`}).join('')+'</div>'+h;
-  h=runRows()+h;
   E.innerHTML=h;
   const warn=a.level==='bad'||a.level==='warn';
   btn.innerHTML='Alternativen'+(warn?`<span class="badge ${a.level==='bad'?'bad':''}"></span>`:'');
@@ -1109,27 +1139,20 @@ function drawTrack(o,P){
 function legStatus(P,r){
   const pl=k=>k===1?'1 Halt':k+' Halte';
   const at=i=>esc(short(stn(P.pl[Math.min(P.n,Math.max(0,i))]).name));
-  const i=Math.floor(P.prog),f=P.prog-i,where=f<0.15?`bei ${at(i)}`:f>0.85?`kurz vor ${at(i+1)}`:`zwischen ${at(i)} und ${at(i+1)}`;
-  const rs=rideStatus(r);
-  if(rs&&rs.state==='in'){const left=Math.max(0,P.n-Math.floor(P.prog+0.02));return left<=1?`<b>Du bist drin ✓ · nächster Halt aussteigen: ${esc(short(stn(r.arrival).name))}</b>`:`Du bist drin ✓ <em>· noch ${left===1?"1 Halt":left+" Halte"} bis ${esc(short(stn(r.arrival).name))}</em>`}
-  if(rs&&rs.state==='missed')return`<b style="color:var(--bad)">Verpasst</b> <em>· Fahrzeug ist weg, du bist noch an der Haltestelle</em>`;
-  if(noRT(r)&&!(rs&&rs.state==='in')){
-    if(st.dueKey===vkey(r))return`<b>Fällig laut Fahrplan</b> <em>· keine Echtzeit, Verspätung möglich</em>`;
-    if(P.done||P.prog>=P.n)return'angekommen (laut Fahrplan)';
-    if(P.prog<P.b)return`Laut Fahrplan ${where} <em>· keine Echtzeit · ${P.waitMin??0} Min.</em>`;
-    if(P.waitMin!=null)return`Laut Fahrplan an deiner Haltestelle <em>· keine Echtzeit · Abfahrt ${P.waitMin} Min.</em>`;
-  }
-  if(st.dueKey===vkey(r))return`<b>Fällig</b> <em>· laut Daten weg, kommt wohl gleich (Echtzeit hinkt nach)</em>`;
-  if(P.done||P.prog>=P.n)return'angekommen';
-  if(P.prog<P.b)return`Jetzt ${where} <em>· noch ${pl(P.b-i)} bis zu dir · ${P.waitMin??0} Min.</em>`;
+  const i=Math.floor(P.prog),f=P.prog-i,where=f<0.15?`bei ${at(i)}`:f>0.85?`vor ${at(i+1)}`:`nach ${at(i)}`;
+  const rs=rideStatus(r),fp=noRT(r)?'<span class="nort">Fahrplan</span> · ':'';
+  if(rs&&rs.state==='in'){const left=Math.max(0,P.n-Math.floor(P.prog+0.02));return left<=1?`<b>Du bist drin · nächster Halt aussteigen</b>`:`Du bist drin · noch ${pl(left)}`}
+  if(rs&&rs.state==='missed')return`<b style="color:var(--bad)">Verpasst</b>`;
+  if(st.dueKey===vkey(r))return fp+`<b>fällig</b> · kommt wohl gleich`;
+  if(P.done||P.prog>=P.n)return fp+'angekommen';
+  if(P.prog<P.b)return fp+`${P.waitMin??0} Min. entfernt · ${where}`;
   if(P.waitMin!=null){
-    if(P.b>0)return`Steht an deiner Haltestelle <em>· fährt in ${P.waitMin} Min.</em>`;
+    if(P.b>0)return fp+`steht da · fährt in ${P.waitMin} Min.`;
     const s=st.apprState.get(vkey(r));
-    if(s==='start')return`Startet an deiner Haltestelle <em>· fährt in ${P.waitMin} Min.</em>`;
-    if(s==='unknown')return`Abfahrt in ${P.waitMin} Min. <em>· Position nicht verfügbar</em>`;
-    return`Abfahrt in ${P.waitMin} Min. <em>· suche Position …</em>`;
+    if(s==='start')return fp+`startet hier · in ${P.waitMin} Min.`;
+    return fp+`in ${P.waitMin} Min.`+(s==='unknown'?' · Position ?':'');
   }
-  return`Unterwegs, ${where} <em>· noch ${pl(P.n-i)} bis ${esc(short(stn(r.arrival).name))}</em>`;
+  return fp+`unterwegs ${where} · noch ${pl(P.n-i)}`;
 }
 
 let map=null,layer,vehLayer,tiles=null;
@@ -1195,9 +1218,9 @@ function tick(){
   }
   for(const o of st.band){
     const P=pos(o.r);if(!P)continue;
-    const sig=P.n+'|'+P.b;if(o.sig!==sig){drawTrack(o,P);o.sig=sig}
-    o.dot.style.left=xpos(P.prog,P.b,P.n)+'%';
-    o.dot.classList.toggle('unk',P.b===0&&P.waitMin!=null&&st.apprState.get(vkey(o.r))!=='start');
+    if(o.track){const sig=P.n+'|'+P.b;if(o.sig!==sig){drawTrack(o,P);o.sig=sig}
+      o.dot.style.left=xpos(P.prog,P.b,P.n)+'%';
+      o.dot.classList.toggle('unk',P.b===0&&P.waitMin!=null&&st.apprState.get(vkey(o.r))!=='start')}
     const s=legStatus(P,o.r);if(o.now.innerHTML!==s)o.now.innerHTML=s;
   }
   renderHero();
@@ -1284,6 +1307,8 @@ $('#list').addEventListener('click',e=>pick(e.target));
 function sndSet(on){SND.on=on;try{localStorage.setItem('lg-snd',on?'on':'off')}catch(x){}sndUI();
   const s=document.getElementById('st');if(s){const o=s.textContent;s.textContent=on?'Töne an':'Töne aus';setTimeout(()=>{if(s.textContent===(on?'Töne an':'Töne aus'))s.textContent=o},1500)}}
 $('#sndb').addEventListener('click',()=>{actx();sndSet(!SND.on)});
+$('#gpsb').addEventListener('click',()=>locate(true));
+setInterval(()=>{const b=document.getElementById('gpsb');if(b){const on=meFresh();b.classList.toggle('off',!on);b.title=on?'Standort aktiv':'Standort einschalten'}},2000);
 $('#sndc').addEventListener('click',()=>{const p=$('#sndp');p.hidden=!p.hidden;sndUI();actx()});
 $('#sndon').addEventListener('change',e=>sndSet(e.target.checked));
 $('#sndp').addEventListener('click',e=>{const t=e.target.closest('[data-snd-test]');if(t){actx();playSnd(t.dataset.sndTest,true);return}
@@ -1296,6 +1321,7 @@ sndUI();
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-pb]');if(b){e.stopPropagation();useAlt(+b.dataset.pb);return}
   const r=e.target.closest('button[data-run]');if(r){e.stopPropagation();useRunning(r.dataset.run)}},true);
 $('#alts').addEventListener('click',e=>{const s=e.target.closest('button[data-sel]');if(s){selectKey(s.dataset.sel);setView('plan');return}
+  if(e.target.closest('button[data-wk]'))setTimeout(()=>setView('plan'),0);
   const b=e.target.closest('button[data-wk]');if(!b)return;
   const k=(st.walkOptsCur||[]).find(c=>ckey(c)===b.dataset.wk);if(!k)return;
   if(!st.conns.some(c=>ckey(c)===b.dataset.wk)){st.conns.push(k);st.conns.sort((x,y)=>(dep(x.from)??0)-(dep(y.from)??0))}
